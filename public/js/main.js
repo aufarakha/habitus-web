@@ -398,6 +398,7 @@ function setupEvents() {
       e.preventDefault();
       openSettingsDialog();
     } else if (['1', '2', '3', '4'].includes(e.key)) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (document.querySelector('.dialog-backdrop[style*="flex"], .modal-backdrop[style*="flex"]')) return;
       const quadrantKeys = ['urgentImportant', 'notUrgentImportant', 'urgentNotImportant', 'notUrgentNotImportant'];
       const idx = Number.parseInt(e.key, 10) - 1;

@@ -376,33 +376,68 @@ export function initTaskDialog(callbacks = {}) {
     });
   });
 
-  // Quick date buttons
-  document.querySelectorAll('.quick-date-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const days = Number.parseInt(btn.dataset.days, 10);
-      const target = new Date();
-      target.setDate(target.getDate() + days);
-      target.setHours(18, 0, 0, 0); // 6:00 PM
-      const localIso = new Date(target.getTime() - target.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-      const dueInput = document.getElementById('taskDueDateInput');
-      const clearBtn = document.getElementById('clearDueDateBtn');
-      if (dueInput) dueInput.value = localIso;
-      if (clearBtn) clearBtn.style.display = 'inline-block';
-    });
-  });
-
   const dueInput = document.getElementById('taskDueDateInput');
   const clearDueBtn = document.getElementById('clearDueDateBtn');
-  if (dueInput && clearDueBtn) {
-    dueInput.addEventListener('change', () => {
-      clearDueBtn.style.display = dueInput.value ? 'inline-block' : 'none';
-    });
+  const openPickerBtn = document.getElementById('openPickerBtn');
 
-    clearDueBtn.addEventListener('click', () => {
-      dueInput.value = '';
-      clearDueBtn.style.display = 'none';
+  // Trigger browser native calendar picker on button or input click
+  if (openPickerBtn && dueInput) {
+    openPickerBtn.addEventListener('click', () => {
+      if (typeof dueInput.showPicker === 'function') {
+        dueInput.showPicker();
+      } else {
+        dueInput.focus();
+      }
     });
   }
+
+  if (dueInput) {
+    dueInput.addEventListener('click', () => {
+      if (typeof dueInput.showPicker === 'function') {
+        dueInput.showPicker();
+      }
+    });
+
+    if (clearDueBtn) {
+      dueInput.addEventListener('change', () => {
+        clearDueBtn.style.display = dueInput.value ? 'inline-block' : 'none';
+      });
+
+      clearDueBtn.addEventListener('click', () => {
+        dueInput.value = '';
+        clearDueBtn.style.display = 'none';
+      });
+    }
+  }
+
+  // Quick date presets
+  document.querySelectorAll('.quick-date-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const preset = btn.dataset.preset;
+      const target = new Date();
+
+      if (preset === 'today') {
+        target.setHours(18, 0, 0, 0); // Today 6 PM
+      } else if (preset === 'tomorrow') {
+        target.setDate(target.getDate() + 1);
+        target.setHours(9, 0, 0, 0); // Tomorrow 9 AM
+      } else if (preset === 'weekend') {
+        const day = target.getDay();
+        const diff = (6 - day + 7) % 7 || 7; // Nearest Saturday
+        target.setDate(target.getDate() + diff);
+        target.setHours(12, 0, 0, 0); // Saturday 12 PM
+      } else if (preset === 'nextweek') {
+        const day = target.getDay();
+        const diff = (8 - day) % 7 || 7; // Next Monday
+        target.setDate(target.getDate() + diff);
+        target.setHours(9, 0, 0, 0); // Monday 9 AM
+      }
+
+      const localIso = new Date(target.getTime() - target.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      if (dueInput) dueInput.value = localIso;
+      if (clearDueBtn) clearDueBtn.style.display = 'inline-block';
+    });
+  });
 
   // Form submit
   const form = document.getElementById('taskForm');

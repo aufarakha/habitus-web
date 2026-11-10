@@ -208,15 +208,21 @@
 
             <div class="form-group">
               <div style="display: flex; justify-content: space-between; align-items: center;">
-                <label class="form-label">Due Date & Time</label>
-                <button type="button" id="clearDueDateBtn" style="font-size: 11px; color: var(--danger-color); display: none;">Clear Date</button>
+                <label class="form-label" for="taskDueDateInput">Due Date & Time</label>
+                <button type="button" id="clearDueDateBtn" class="clear-date-link" style="display: none;">Clear Date</button>
               </div>
-              <input type="datetime-local" id="taskDueDateInput" class="form-input" />
+              <div class="date-picker-wrapper">
+                <input type="datetime-local" id="taskDueDateInput" class="form-input date-picker-input" />
+                <button type="button" id="openPickerBtn" class="picker-calendar-btn" title="Open Calendar Picker">
+                  <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                </button>
+              </div>
 
               <div class="quick-dates-row" style="margin-top: 8px;">
-                <button type="button" class="pill-btn quick-date-btn" data-days="0">Today 6 PM</button>
-                <button type="button" class="pill-btn quick-date-btn" data-days="1">Tomorrow</button>
-                <button type="button" class="pill-btn quick-date-btn" data-days="7">Next Week</button>
+                <button type="button" class="pill-btn quick-date-btn" data-preset="today">Today 6 PM</button>
+                <button type="button" class="pill-btn quick-date-btn" data-preset="tomorrow">Tomorrow 9 AM</button>
+                <button type="button" class="pill-btn quick-date-btn" data-preset="weekend">This Weekend</button>
+                <button type="button" class="pill-btn quick-date-btn" data-preset="nextweek">Next Monday</button>
               </div>
             </div>
           </div>

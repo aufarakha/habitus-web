@@ -857,6 +857,67 @@ button {
   border-color: var(--primary-accent);
 }
 
+.date-picker-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.date-picker-input {
+  padding-right: 42px;
+  cursor: pointer;
+}
+
+.picker-calendar-btn {
+  position: absolute;
+  right: 8px;
+  background: none;
+  border: none;
+  color: var(--primary-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.picker-calendar-btn:hover {
+  background-color: var(--primary-accent-bg);
+}
+
+.clear-date-link {
+  font-size: 11px;
+  color: var(--danger-color);
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 0;
+}
+
+[data-theme="dark"] input[type="datetime-local"],
+[data-theme="amoled"] input[type="datetime-local"] {
+  color-scheme: dark;
+}
+
+[data-theme="light"] input[type="datetime-local"] {
+  color-scheme: light;
+}
+
+input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.7;
+  transition: opacity var(--transition-fast);
+}
+
+input[type="datetime-local"]::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+}
+
 textarea.form-input {
   resize: vertical;
   min-height: 80px;
