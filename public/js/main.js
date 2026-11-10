@@ -1,6 +1,7 @@
 // Habitus Web — Main Application Coordinator
 
-import { state, isSameDay, isSameWeek, isSameMonth, QUADRANT_NAMES } from './state.js';
+import { QUADRANT_NAMES } from './state.js';
+import { store } from './store.js';
 import { api } from './api.js';
 import {
   renderStats,
@@ -29,28 +30,9 @@ export function closeAllModals() {
   closeSearchDialog();
 }
 
-// Filter tasks according to active settings and selected filters
+// Filter tasks according to active settings and selected filters (OOP Store)
 export function getFilteredTasks() {
-  let result = state.tasks;
-
-  if (!state.showCompleted) {
-    result = result.filter((t) => !t.isCompleted);
-  }
-
-  if (state.activeQuadrant !== 'all') {
-    result = result.filter((t) => t.quadrant === state.activeQuadrant);
-  }
-
-  const now = new Date();
-  if (state.dateFilter === 'daily') {
-    result = result.filter((t) => t.dueDate && isSameDay(new Date(t.dueDate), now));
-  } else if (state.dateFilter === 'weekly') {
-    result = result.filter((t) => t.dueDate && isSameWeek(new Date(t.dueDate), now));
-  } else if (state.dateFilter === 'monthly') {
-    result = result.filter((t) => t.dueDate && isSameMonth(new Date(t.dueDate), now));
-  }
-
-  return result;
+  return store.getFilteredTasks();
 }
 
 // Main render routine
@@ -63,13 +45,13 @@ export function render() {
   const focusBtnLabel = document.getElementById('focusBtnLabel');
   const toggleFocusBtn = document.getElementById('toggleFocusBtn');
 
-  if (state.isFocusMode) {
+  if (store.isFocusMode) {
     if (banner) banner.style.display = 'flex';
     if (bannerText) {
       bannerText.textContent = `Focus Mode: ${
-        state.activeQuadrant === 'all'
+        store.activeQuadrant === 'all'
           ? 'All Quadrants'
-          : QUADRANT_NAMES[state.activeQuadrant] || state.activeQuadrant
+          : QUADRANT_NAMES[store.activeQuadrant] || store.activeQuadrant
       }`;
     }
     if (focusBtnLabel) focusBtnLabel.textContent = 'Exit Focus Mode';
@@ -91,7 +73,7 @@ export function render() {
   const matrixContainer = document.getElementById('matrixContainer');
   const listContainer = document.getElementById('listContainer');
 
-  if (state.viewMode === 'card' && !state.isFocusMode) {
+  if (store.viewMode === 'card' && !store.isFocusMode) {
     if (matrixContainer) matrixContainer.style.display = 'grid';
     if (listContainer) listContainer.style.display = 'none';
     renderMatrix(filtered, callbacks);
@@ -104,16 +86,15 @@ export function render() {
 
 // Toggle task completion (Instant optimistic update + smooth feedback)
 export async function toggleTaskCompletion(id) {
-  const idx = state.tasks.findIndex((t) => t.id === id);
-  if (idx === -1) return;
+  const currentTask = store.findTask(id);
+  if (!currentTask) return;
 
-  const currentTask = state.tasks[idx];
   const willBeCompleted = !currentTask.isCompleted;
   const now = new Date().toISOString();
 
   // If completing a task and completed tasks are hidden, show visual checkmark briefly
   const tile = document.querySelector(`.task-tile[data-id="${id}"]`);
-  if (tile && willBeCompleted && !state.showCompleted) {
+  if (tile && willBeCompleted && !store.showCompleted) {
     tile.classList.add('completed');
     const cb = tile.querySelector('.custom-checkbox');
     if (cb) {
@@ -128,11 +109,8 @@ export async function toggleTaskCompletion(id) {
       try {
         const res = await api.toggleTask(id);
         const taskData = res.task || res;
-        if (res.events) state.events = res.events;
-        const currentIdx = state.tasks.findIndex((t) => t.id === id);
-        if (currentIdx !== -1) {
-          state.tasks[currentIdx] = taskData;
-        }
+        if (res.events) store.setEvents(res.events);
+        store.upsertTask(taskData);
         render();
       } catch (err) {
         console.error('Failed to toggle task:', err);
@@ -144,25 +122,19 @@ export async function toggleTaskCompletion(id) {
   }
 
   // Immediate optimistic update
-  state.tasks[idx] = {
-    ...currentTask,
-    isCompleted: willBeCompleted,
-    updatedAt: now,
-  };
+  currentTask.isCompleted = willBeCompleted;
+  currentTask.updatedAt = now;
   render();
 
   try {
     const res = await api.toggleTask(id);
     const taskData = res.task || res;
-    if (res.events) state.events = res.events;
-    const currentIdx = state.tasks.findIndex((t) => t.id === id);
-    if (currentIdx !== -1) {
-      state.tasks[currentIdx] = taskData;
-    }
+    if (res.events) store.setEvents(res.events);
+    store.upsertTask(taskData);
     render();
   } catch (err) {
     console.error('Failed to toggle task:', err);
-    state.tasks[idx] = currentTask;
+    currentTask.isCompleted = !willBeCompleted;
     render();
   }
 }
@@ -172,11 +144,8 @@ export async function moveTaskQuadrant(id, newQuadrant) {
   try {
     const res = await api.moveTask(id, newQuadrant);
     const taskData = res.task || res;
-    const idx = state.tasks.findIndex((t) => t.id === id);
-    if (idx !== -1) {
-      state.tasks[idx] = taskData;
-      render();
-    }
+    store.upsertTask(taskData);
+    render();
   } catch (err) {
     console.error('Failed to move task:', err);
   }
@@ -184,15 +153,12 @@ export async function moveTaskQuadrant(id, newQuadrant) {
 
 // Delete task with 5-second undo toast
 export async function deleteTaskWithUndo(id) {
-  const target = state.tasks.find((t) => t.id === id);
+  const target = store.removeTask(id);
   if (!target) return;
 
-  if (state.undoTimer) {
-    clearTimeout(state.undoTimer);
+  if (store.undoTimer) {
+    clearTimeout(store.undoTimer);
   }
-
-  state.tasks = state.tasks.filter((t) => t.id !== id);
-  state.events = (state.events || []).filter((e) => e.taskId !== id);
   render();
 
   try {
@@ -201,30 +167,30 @@ export async function deleteTaskWithUndo(id) {
     console.error('Failed to delete task:', err);
   }
 
-  state.undoTask = target;
+  store.undoTask = target;
   const toast = document.getElementById('undoToast');
   const toastText = document.getElementById('undoToastText');
   if (toastText) toastText.textContent = `Task deleted: "${target.title}"`;
   if (toast) toast.style.display = 'flex';
 
-  state.undoTimer = setTimeout(() => {
+  store.undoTimer = setTimeout(() => {
     if (toast) toast.style.display = 'none';
-    state.undoTask = null;
+    store.undoTask = null;
   }, 5000);
 }
 
 // Restore deleted task from undo toast
 export async function restoreDeletedTask() {
-  if (!state.undoTask) return;
-  const taskToRestore = state.undoTask;
-  clearTimeout(state.undoTimer);
+  if (!store.undoTask) return;
+  const taskToRestore = store.undoTask;
+  clearTimeout(store.undoTimer);
   const toast = document.getElementById('undoToast');
   if (toast) toast.style.display = 'none';
-  state.undoTask = null;
+  store.undoTask = null;
 
   try {
     const created = await api.createTask(taskToRestore);
-    state.tasks.unshift(created);
+    store.upsertTask(created);
     render();
   } catch (err) {
     console.error('Failed to restore task:', err);
@@ -233,16 +199,16 @@ export async function restoreDeletedTask() {
 
 // Toggle focus mode
 export function toggleFocusMode() {
-  state.isFocusMode = !state.isFocusMode;
+  store.isFocusMode = !store.isFocusMode;
   render();
 }
 
 // Toggle show completed tasks
 export async function toggleShowCompleted() {
-  state.showCompleted = !state.showCompleted;
+  store.showCompleted = !store.showCompleted;
   const checkbox = document.getElementById('showCompletedCheckbox');
-  if (checkbox) checkbox.checked = state.showCompleted;
-  await api.savePreference('show_completed', state.showCompleted);
+  if (checkbox) checkbox.checked = store.showCompleted;
+  await api.savePreference('show_completed', store.showCompleted);
   render();
 }
 
@@ -250,7 +216,7 @@ export async function toggleShowCompleted() {
 export async function handleSaveTask({ id, title, notes, dueDate, quadrant }) {
   try {
     if (id) {
-      const existing = state.tasks.find((t) => t.id === id);
+      const existing = store.findTask(id);
       const updated = await api.updateTask(id, {
         title,
         quadrant,
@@ -258,8 +224,7 @@ export async function handleSaveTask({ id, title, notes, dueDate, quadrant }) {
         dueDate,
         isCompleted: existing ? existing.isCompleted : false,
       });
-      const idx = state.tasks.findIndex((t) => t.id === id);
-      if (idx !== -1) state.tasks[idx] = updated;
+      store.upsertTask(updated);
     } else {
       const created = await api.createTask({
         title,
@@ -267,7 +232,7 @@ export async function handleSaveTask({ id, title, notes, dueDate, quadrant }) {
         notes,
         dueDate,
       });
-      state.tasks.unshift(created);
+      store.upsertTask(created);
     }
     render();
   } catch (err) {
@@ -289,18 +254,18 @@ export async function handleClearCompleted() {
 export async function bootstrap() {
   try {
     const data = await api.getBootstrap();
-    state.tasks = data.tasks || [];
-    state.events = data.events || [];
+    store.setTasks(data.tasks || []);
+    store.setEvents(data.events || []);
 
     if (data.preferences) {
       if (data.preferences.app_theme) {
-        state.theme = data.preferences.app_theme;
-        applyTheme(state.theme);
+        store.theme = data.preferences.app_theme;
+        applyTheme(store.theme);
       }
       if (data.preferences.show_completed !== undefined) {
-        state.showCompleted = data.preferences.show_completed === 'true';
+        store.showCompleted = data.preferences.show_completed === 'true';
         const checkbox = document.getElementById('showCompletedCheckbox');
-        if (checkbox) checkbox.checked = state.showCompleted;
+        if (checkbox) checkbox.checked = store.showCompleted;
       }
     }
 

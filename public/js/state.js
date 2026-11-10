@@ -1,4 +1,6 @@
-// Habitus Web — State & Constants
+// Habitus Web — Constants & Configuration
+
+import { store } from './store.js';
 
 // Fixed Eisenhower Matrix Quadrants (1:1 with Flutter version)
 export const QUADRANTS = [
@@ -22,19 +24,8 @@ export const NEXT_QUADRANT = {
   notUrgentNotImportant: 'urgentImportant',
 };
 
-// Application State
-export const state = {
-  tasks: [],
-  events: [],
-  theme: 'dark',
-  showCompleted: false,
-  viewMode: 'card', // 'card' or 'list'
-  dateFilter: 'all', // 'all', 'daily', 'weekly', 'monthly'
-  activeQuadrant: 'all',
-  isFocusMode: false,
-  undoTask: null,
-  undoTimer: null,
-};
+// Application State Singleton (TaskStore instance)
+export const state = store;
 
 // Date helper functions using Standard Library methods
 export function isSameDay(d1, d2) {
@@ -67,7 +58,7 @@ export function isSameMonth(d1, d2) {
   );
 }
 
-const dueDateFormatter = new Intl.DateTimeFormat('en-US', {
+export const dueDateFormatter = new Intl.DateTimeFormat('en-US', {
   month: 'short',
   day: 'numeric',
   hour: 'numeric',

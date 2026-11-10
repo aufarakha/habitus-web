@@ -1,35 +1,13 @@
 // Habitus Web — Task Logic & Rendering
 
-import { QUADRANTS, NEXT_QUADRANT, state, isSameDay, formatDueDate, checkOverdue, checkDueSoon } from './state.js';
+import { QUADRANTS, NEXT_QUADRANT } from './state.js';
+import { store } from './store.js';
 
 let activeQuadrantChoice = 'urgentImportant';
 
 // Render Sidebar Stats & "Done Today"
 export function renderStats() {
-  const openTasks = state.tasks.filter((t) => !t.isCompleted);
-  const overdueTasks = openTasks.filter((t) => checkOverdue(t.dueDate, false));
-
-  const now = new Date();
-  const taskIds = new Set(state.tasks.map((t) => t.id));
-
-  // Active tasks completed today
-  const completedTasksToday = state.tasks.filter((t) => {
-    if (!t.isCompleted || !t.updatedAt) return false;
-    const d = new Date(t.updatedAt);
-    if (Number.isNaN(d.getTime())) return false;
-    return isSameDay(d, now) || (now - d >= 0 && now - d <= 24 * 60 * 60 * 1000);
-  }).length;
-
-  // Cleared/archived events completed today
-  const clearedEventsToday = (state.events || []).filter((e) => {
-    if (taskIds.has(e.taskId)) return false;
-    if (!e.completedAt) return false;
-    const d = new Date(e.completedAt);
-    if (Number.isNaN(d.getTime())) return false;
-    return isSameDay(d, now) || (now - d >= 0 && now - d <= 24 * 60 * 60 * 1000);
-  }).length;
-
-  const totalDoneToday = completedTasksToday + clearedEventsToday;
+  const stats = store.getStats();
 
   const elDoneToday = document.getElementById('statsDoneToday');
   const elOpen = document.getElementById('statsOpen');
@@ -41,19 +19,19 @@ export function renderStats() {
   const elOverdueAlert = document.getElementById('statsOverdueAlert');
   const elOverdueCount = document.getElementById('statsOverdueCount');
 
-  if (elDoneToday) elDoneToday.textContent = totalDoneToday;
-  if (elOpen) elOpen.textContent = openTasks.length;
-  if (elCountAll) elCountAll.textContent = openTasks.length;
+  if (elDoneToday) elDoneToday.textContent = stats.doneTodayCount;
+  if (elOpen) elOpen.textContent = stats.openCount;
+  if (elCountAll) elCountAll.textContent = stats.openCount;
 
-  if (elCountQ1) elCountQ1.textContent = openTasks.filter((t) => t.quadrant === 'urgentImportant').length;
-  if (elCountQ2) elCountQ2.textContent = openTasks.filter((t) => t.quadrant === 'notUrgentImportant').length;
-  if (elCountQ3) elCountQ3.textContent = openTasks.filter((t) => t.quadrant === 'urgentNotImportant').length;
-  if (elCountQ4) elCountQ4.textContent = openTasks.filter((t) => t.quadrant === 'notUrgentNotImportant').length;
+  if (elCountQ1) elCountQ1.textContent = stats.q1Count;
+  if (elCountQ2) elCountQ2.textContent = stats.q2Count;
+  if (elCountQ3) elCountQ3.textContent = stats.q3Count;
+  if (elCountQ4) elCountQ4.textContent = stats.q4Count;
 
   if (elOverdueAlert && elOverdueCount) {
-    if (overdueTasks.length > 0) {
+    if (stats.overdueCount > 0) {
       elOverdueAlert.style.display = 'flex';
-      elOverdueCount.textContent = `${overdueTasks.length} task${overdueTasks.length > 1 ? 's' : ''} overdue`;
+      elOverdueCount.textContent = `${stats.overdueCount} task${stats.overdueCount > 1 ? 's' : ''} overdue`;
     } else {
       elOverdueAlert.style.display = 'none';
     }
@@ -62,8 +40,8 @@ export function renderStats() {
 
 // Create Task Tile DOM Element
 export function createTaskTile(task, callbacks = {}) {
-  const isOverdue = checkOverdue(task.dueDate, task.isCompleted);
-  const isDueSoon = checkDueSoon(task.dueDate, task.isCompleted);
+  const isOverdue = task.isOverdue;
+  const isDueSoon = task.isDueSoon;
 
   const tile = document.createElement('div');
   tile.className = `task-tile ${task.isCompleted ? 'completed' : ''} ${isOverdue ? 'overdue' : ''}`;
@@ -119,7 +97,7 @@ export function createTaskTile(task, callbacks = {}) {
     chip.className = `due-chip ${isOverdue ? 'overdue' : ''} ${isDueSoon ? 'due-soon' : ''}`;
     chip.innerHTML = `
       <svg class="icon" viewBox="0 0 24 24" style="width: 11px; height: 11px;"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-      ${formatDueDate(task.dueDate)} ${isOverdue ? '(Overdue)' : ''} ${isDueSoon ? '(Due soon)' : ''}
+      ${task.formattedDueDate} ${isOverdue ? '(Overdue)' : ''} ${isDueSoon ? '(Due soon)' : ''}
     `;
     meta.appendChild(chip);
     content.appendChild(meta);
