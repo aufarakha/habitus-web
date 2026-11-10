@@ -11,9 +11,6 @@ router.get('/', (req, res) => {
 
     const preferences = Object.fromEntries(prefRows.map((p) => [p.key, p.value]));
 
-    const today = new Date().toISOString().slice(0, 10);
-    const completedToday = eventRows.filter((e) => (e.completed_at || '').startsWith(today)).length;
-
     res.json({
       tasks: taskRows.map(formatTask),
       preferences,
@@ -25,7 +22,6 @@ router.get('/', (req, res) => {
         title: e.title_snapshot,
       })),
       stats: {
-        completedToday,
         totalCompleted: eventRows.length,
       },
     });
