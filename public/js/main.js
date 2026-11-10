@@ -411,6 +411,21 @@ function setupEvents() {
       closeAllModals();
     }
   });
+  // Real-time live overdue & clock sync (no manual refresh needed)
+  const refreshOverdueLive = () => {
+    const isModalOpen = document.querySelector('.dialog-backdrop[style*="display: flex"]');
+    if (!isModalOpen) {
+      render();
+    } else {
+      renderStats();
+    }
+  };
+
+  setInterval(refreshOverdueLive, 30000);
+  window.addEventListener('focus', refreshOverdueLive);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') refreshOverdueLive();
+  });
 }
 
 // Start application

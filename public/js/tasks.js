@@ -3,6 +3,13 @@
 import { QUADRANTS, NEXT_QUADRANT } from './state.js';
 import { store } from './store.js';
 
+export const QUADRANT_ICONS = {
+  urgentImportant: `<svg class="icon" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
+  notUrgentImportant: `<svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><polyline points="12 14 12 16 14 16"/></svg>`,
+  urgentNotImportant: `<svg class="icon" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+  notUrgentNotImportant: `<svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>`,
+};
+
 let activeQuadrantChoice = 'urgentImportant';
 
 // Render Sidebar Stats & "Done Today"
@@ -171,12 +178,14 @@ export function renderMatrix(filteredTasks, callbacks = {}) {
       }
     });
 
-    // Card Header: Fixed names ("Do First", "Schedule", "Delegate", "Eliminate") — no rename icon!
+    // Card Header: Fixed names ("Do First", "Schedule", "Delegate", "Eliminate") — with Flutter-style icons
     const header = document.createElement('div');
     header.className = 'quadrant-header';
     header.innerHTML = `
       <div class="quadrant-header-left">
-        <div class="quadrant-color-bar"></div>
+        <div class="quadrant-icon-box" style="background-color: ${q.color}20; color: ${q.color};">
+          ${QUADRANT_ICONS[q.key] || ''}
+        </div>
         <div>
           <div class="quadrant-title">
             <span>${q.name}</span>
@@ -206,8 +215,8 @@ export function renderMatrix(filteredTasks, callbacks = {}) {
       const empty = document.createElement('div');
       empty.className = 'quadrant-empty';
       empty.innerHTML = `
-        <div class="quadrant-empty-icon">
-          <svg class="icon" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <div class="quadrant-empty-icon" style="background-color: ${q.color}15; color: ${q.color};">
+          ${QUADRANT_ICONS[q.key] || '<svg class="icon" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>'}
         </div>
         <span style="font-size: 13px; font-weight: 500;">No tasks in ${q.name}</span>
         <span style="font-size: 11px;">Click to add a task</span>
@@ -270,7 +279,9 @@ export function renderList(filteredTasks, callbacks = {}) {
     section.innerHTML = `
       <div class="list-section-header">
         <div style="display: flex; align-items: center; gap: 10px;">
-          <div style="width: 4px; height: 18px; border-radius: 2px; background-color: ${q.color};"></div>
+          <div class="quadrant-choice-icon" style="background-color: ${q.color}20; color: ${q.color};">
+            ${QUADRANT_ICONS[q.key] || ''}
+          </div>
           <span style="font-weight: 700; font-size: 15px;">${q.name}</span>
           <span style="font-size: 12px; color: var(--text-muted);">(${q.subtitle})</span>
         </div>
@@ -291,7 +302,10 @@ export function renderList(filteredTasks, callbacks = {}) {
   if (openTasks.length === 0 && (!store.showCompleted || completedTasks.length === 0)) {
     container.innerHTML = `
       <div style="text-align: center; padding: 60px 20px; color: var(--text-muted);">
-        <p style="font-size: 16px; font-weight: 600; margin-bottom: 6px;">No tasks found</p>
+        <div style="width: 44px; height: 44px; border-radius: 50%; background: var(--bg-surface-elevated); display: flex; align-items: center; justify-content: center; margin: 0 auto 12px auto; color: var(--text-muted);">
+          <svg class="icon" viewBox="0 0 24 24" style="width: 22px; height: 22px;"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+        </div>
+        <p style="font-size: 15px; font-weight: 600; margin-bottom: 6px;">No tasks found</p>
         <p style="font-size: 13px;">Create your first task or change your current filter.</p>
       </div>
     `;
