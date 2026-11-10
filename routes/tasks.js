@@ -27,6 +27,9 @@ router.put('/:id', (req, res) => {
   if (!current) return res.status(404).json({ error: 'Task not found' });
 
   const { title, quadrant, notes, dueDate, isCompleted } = req.body || {};
+  if (title !== undefined && !title.trim()) {
+    return res.status(400).json({ error: 'Title cannot be blank' });
+  }
   if (quadrant && !VALID_QUADRANTS.includes(quadrant)) {
     return res.status(400).json({ error: 'Invalid quadrant' });
   }
@@ -34,7 +37,7 @@ router.put('/:id', (req, res) => {
   const completedVal = isCompleted !== undefined ? (isCompleted ? 1 : 0) : current.is_completed;
 
   stmts.updateTask.run(
-    (title || current.title).trim(),
+    title !== undefined ? title.trim() : current.title,
     quadrant || current.quadrant,
     notes !== undefined ? (notes ? notes.trim() : null) : current.notes,
     dueDate !== undefined ? (dueDate || null) : current.due_date,
