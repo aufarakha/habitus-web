@@ -237,7 +237,7 @@ export function renderList(filteredTasks, callbacks = {}) {
   const openTasks = filteredTasks.filter((t) => !t.isCompleted);
 
   // Completed section
-  if (state.showCompleted && completedTasks.length > 0) {
+  if (store.showCompleted && completedTasks.length > 0) {
     const section = document.createElement('div');
     section.className = 'list-section';
     section.innerHTML = `
@@ -288,7 +288,7 @@ export function renderList(filteredTasks, callbacks = {}) {
     container.appendChild(section);
   });
 
-  if (openTasks.length === 0 && (!state.showCompleted || completedTasks.length === 0)) {
+  if (openTasks.length === 0 && (!store.showCompleted || completedTasks.length === 0)) {
     container.innerHTML = `
       <div style="text-align: center; padding: 60px 20px; color: var(--text-muted);">
         <p style="font-size: 16px; font-weight: 600; margin-bottom: 6px;">No tasks found</p>

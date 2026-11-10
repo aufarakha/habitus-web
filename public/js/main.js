@@ -283,14 +283,14 @@ function setupEvents() {
 
   if (cardBtn && listBtn) {
     cardBtn.addEventListener('click', () => {
-      state.viewMode = 'card';
+      store.viewMode = 'card';
       cardBtn.classList.add('active');
       listBtn.classList.remove('active');
       render();
     });
 
     listBtn.addEventListener('click', () => {
-      state.viewMode = 'list';
+      store.viewMode = 'list';
       listBtn.classList.add('active');
       cardBtn.classList.remove('active');
       render();

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { db, stmts, formatTask } from '../db/database.js';
 
 const router = Router();
+const VALID_QUADRANTS = ['urgentImportant', 'notUrgentImportant', 'urgentNotImportant', 'notUrgentNotImportant'];
 
 // Backup Export (1:1 Flutter format)
 router.get('/export', (req, res) => {
@@ -52,7 +53,7 @@ router.post('/import', (req, res) => {
       stmts.insertTask.run(
         t.id,
         t.title,
-        t.quadrant || 'urgentImportant',
+        VALID_QUADRANTS.includes(t.quadrant) ? t.quadrant : 'urgentImportant',
         t.notes || null,
         t.dueDate || null,
         t.isCompleted ? 1 : 0,
@@ -69,7 +70,7 @@ router.post('/import', (req, res) => {
         e.id,
         e.taskId,
         e.completedAt || new Date().toISOString(),
-        e.quadrantAtCompletion || 'urgentImportant',
+        VALID_QUADRANTS.includes(e.quadrantAtCompletion) ? e.quadrantAtCompletion : 'urgentImportant',
         e.titleSnapshot || ''
       );
       eventCount++;
