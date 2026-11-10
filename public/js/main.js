@@ -398,11 +398,12 @@ function setupEvents() {
       e.preventDefault();
       openSettingsDialog();
     } else if (['1', '2', '3', '4'].includes(e.key)) {
+      if (document.querySelector('.dialog-backdrop[style*="flex"], .modal-backdrop[style*="flex"]')) return;
       const quadrantKeys = ['urgentImportant', 'notUrgentImportant', 'urgentNotImportant', 'notUrgentNotImportant'];
       const idx = Number.parseInt(e.key, 10) - 1;
-      state.activeQuadrant = quadrantKeys[idx];
+      store.activeQuadrant = quadrantKeys[idx];
       document.querySelectorAll('.sidebar-nav-item[data-quadrant]').forEach((i) => {
-        i.classList.toggle('active', i.dataset.quadrant === state.activeQuadrant);
+        i.classList.toggle('active', i.dataset.quadrant === store.activeQuadrant);
       });
       render();
     } else if (e.key === 'Escape') {
