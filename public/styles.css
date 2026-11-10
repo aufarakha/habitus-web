@@ -522,27 +522,7 @@ button {
 .quadrant-header-left {
   display: flex;
   align-items: center;
-  gap: 12px;
-}
-
-.quadrant-icon-box {
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-sm);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.quadrant-choice-icon {
-  width: 24px;
-  height: 24px;
-  border-radius: var(--radius-xs);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
+  gap: 10px;
 }
 
 .quadrant-color-bar {
