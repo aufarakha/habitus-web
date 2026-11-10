@@ -25,6 +25,11 @@ app.use('/api/tasks', tasksRouter);
 app.use('/api/preferences', preferencesRouter);
 app.use('/api/backup', backupRouter);
 
+// 404 handler for unknown API routes
+app.all('/api/*', (req, res) => {
+  res.status(404).json({ error: `API endpoint not found: ${req.method} ${req.originalUrl}` });
+});
+
 // Fallback to index.html for SPA
 app.use((req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

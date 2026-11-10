@@ -1,6 +1,6 @@
 // Habitus Web — Task Domain Model (OOP)
 
-import { dueDateFormatter, isSameDay } from './state.js';
+import { dueDateFormatter } from './state.js';
 
 export class Task {
   constructor(data = {}) {
@@ -19,7 +19,7 @@ export class Task {
     const now = new Date();
     const d = new Date(this.dueDate);
     if (Number.isNaN(d.getTime())) return false;
-    return d < now && !isSameDay(d, now);
+    return d < now;
   }
 
   get isDueSoon() {
