@@ -9,10 +9,7 @@ router.get('/', (req, res) => {
     const prefRows = stmts.getPrefs.all();
     const eventRows = stmts.getEvents.all();
 
-    const preferences = {};
-    for (const p of prefRows) {
-      preferences[p.key] = p.value;
-    }
+    const preferences = Object.fromEntries(prefRows.map((p) => [p.key, p.value]));
 
     const today = new Date().toISOString().slice(0, 10);
     const completedToday = eventRows.filter((e) => (e.completed_at || '').startsWith(today)).length;

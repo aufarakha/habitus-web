@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import crypto from 'crypto';
+import crypto from 'node:crypto';
 import { stmts, formatTask } from '../db/database.js';
 
 const router = Router();

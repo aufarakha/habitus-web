@@ -1,6 +1,7 @@
 import express from 'express';
-import path from 'path';
-import { fileURLToPath } from 'url';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import process from 'node:process';
 
 import { dbPath } from './db/database.js';
 import bootstrapRouter from './routes/bootstrap.js';

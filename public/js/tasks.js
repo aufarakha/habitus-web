@@ -16,7 +16,7 @@ export function renderStats() {
   const completedTasksToday = state.tasks.filter((t) => {
     if (!t.isCompleted || !t.updatedAt) return false;
     const d = new Date(t.updatedAt);
-    if (isNaN(d.getTime())) return false;
+    if (Number.isNaN(d.getTime())) return false;
     return isSameDay(d, now) || (now - d >= 0 && now - d <= 24 * 60 * 60 * 1000);
   }).length;
 
@@ -25,7 +25,7 @@ export function renderStats() {
     if (taskIds.has(e.taskId)) return false;
     if (!e.completedAt) return false;
     const d = new Date(e.completedAt);
-    if (isNaN(d.getTime())) return false;
+    if (Number.isNaN(d.getTime())) return false;
     return isSameDay(d, now) || (now - d >= 0 && now - d <= 24 * 60 * 60 * 1000);
   }).length;
 
@@ -162,7 +162,7 @@ export function createTaskTile(task, callbacks = {}) {
 export function renderMatrix(filteredTasks, callbacks = {}) {
   const container = document.getElementById('matrixContainer');
   if (!container) return;
-  container.innerHTML = '';
+  container.replaceChildren();
 
   QUADRANTS.forEach((q) => {
     const quadTasks = filteredTasks.filter((t) => t.quadrant === q.key);
@@ -253,7 +253,7 @@ export function renderMatrix(filteredTasks, callbacks = {}) {
 export function renderList(filteredTasks, callbacks = {}) {
   const container = document.getElementById('listContainer');
   if (!container) return;
-  container.innerHTML = '';
+  container.replaceChildren();
 
   const completedTasks = filteredTasks.filter((t) => t.isCompleted);
   const openTasks = filteredTasks.filter((t) => !t.isCompleted);
@@ -401,7 +401,7 @@ export function initTaskDialog(callbacks = {}) {
   // Quick date buttons
   document.querySelectorAll('.quick-date-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const days = parseInt(btn.dataset.days, 10);
+      const days = Number.parseInt(btn.dataset.days, 10);
       const target = new Date();
       target.setDate(target.getDate() + days);
       target.setHours(18, 0, 0, 0); // 6:00 PM

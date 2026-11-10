@@ -21,7 +21,7 @@ export function closeSearchDialog() {
 export function renderSearchList(query) {
   const list = document.getElementById('commandList');
   if (!list) return;
-  list.innerHTML = '';
+  list.replaceChildren();
   const q = (query || '').trim().toLowerCase();
 
   const matchedTasks = q

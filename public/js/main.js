@@ -434,7 +434,7 @@ function setupEvents() {
       openSettingsDialog();
     } else if (['1', '2', '3', '4'].includes(e.key)) {
       const quadrantKeys = ['urgentImportant', 'notUrgentImportant', 'urgentNotImportant', 'notUrgentNotImportant'];
-      const idx = parseInt(e.key, 10) - 1;
+      const idx = Number.parseInt(e.key, 10) - 1;
       state.activeQuadrant = quadrantKeys[idx];
       document.querySelectorAll('.sidebar-nav-item[data-quadrant]').forEach((i) => {
         i.classList.toggle('active', i.dataset.quadrant === state.activeQuadrant);

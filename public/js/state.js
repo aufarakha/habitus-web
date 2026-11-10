@@ -36,13 +36,14 @@ export const state = {
   undoTimer: null,
 };
 
-// Date helper functions
+// Date helper functions using Standard Library methods
 export function isSameDay(d1, d2) {
-  if (!d1 || !d2) return false;
   return (
-    d1.getFullYear() === d2.getFullYear() &&
-    d1.getMonth() === d2.getMonth() &&
-    d1.getDate() === d2.getDate()
+    d1 instanceof Date &&
+    d2 instanceof Date &&
+    !Number.isNaN(d1.getTime()) &&
+    !Number.isNaN(d2.getTime()) &&
+    d1.toDateString() === d2.toDateString()
   );
 }
 
@@ -66,23 +67,25 @@ export function isSameMonth(d1, d2) {
   );
 }
 
+const dueDateFormatter = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+  hour12: true,
+});
+
 export function formatDueDate(isoString) {
   if (!isoString) return '';
   const d = new Date(isoString);
-  if (isNaN(d.getTime())) return '';
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  let hours = d.getHours();
-  const minutes = String(d.getMinutes()).padStart(2, '0');
-  const ampm = hours >= 12 ? 'PM' : 'AM';
-  hours = hours % 12 || 12;
-  return `${months[d.getMonth()]} ${d.getDate()}, ${hours}:${minutes} ${ampm}`;
+  return Number.isNaN(d.getTime()) ? '' : dueDateFormatter.format(d);
 }
 
 export function checkOverdue(isoString, isCompleted) {
   if (!isoString || isCompleted) return false;
   const now = new Date();
   const d = new Date(isoString);
-  if (isNaN(d.getTime())) return false;
+  if (Number.isNaN(d.getTime())) return false;
   return d < now && !isSameDay(d, now);
 }
 
@@ -90,7 +93,7 @@ export function checkDueSoon(isoString, isCompleted) {
   if (!isoString || isCompleted) return false;
   const now = new Date();
   const d = new Date(isoString);
-  if (isNaN(d.getTime())) return false;
+  if (Number.isNaN(d.getTime())) return false;
   const diffMin = (d - now) / 60000;
   return diffMin >= 0 && diffMin <= 60;
 }
