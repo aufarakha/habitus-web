@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Habitus — Eisenhower Matrix Task Manager</title>
+    <link rel="icon" type="image/png" href="/logo-512.png" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="app-container">
+      <!-- Top Header -->
+      <header class="app-header">
+        <div class="brand-section">
+          <img src="/logo-512.png" alt="Habitus logo" class="brand-logo" />
+          <div>
+            <h1 class="brand-title">Habitus</h1>
+            <p class="brand-subtitle">Eisenhower Matrix</p>
+          </div>
+        </div>
+
+        <div class="header-center">
+          <!-- Search trigger -->
+          <div class="search-bar-header" id="searchTriggerBtn">
+            <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" placeholder="Search tasks..." readonly />
+            <span class="search-shortcut">Ctrl+K</span>
+          </div>
+
+          <!-- View Mode Toggle -->
+          <div class="view-mode-toggle">
+            <button class="pill-btn active" id="viewModeCardBtn">
+              <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+              <span>Matrix</span>
+            </button>
+            <button class="pill-btn" id="viewModeListBtn">
+              <svg class="icon" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+              <span>List</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button class="icon-btn" id="openSettingsBtn" title="Settings (Ctrl+,)">
+            <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+          <button class="btn-primary" id="openNewTaskBtn" title="New Task (Ctrl+N)">
+            <svg class="icon" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>New Task</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Workspace -->
+      <div class="app-workspace">
+        <!-- Sidebar -->
+        <aside class="desktop-sidebar">
+          <button class="pill-btn" id="toggleFocusBtn" style="width: 100%; justify-content: center; height: 36px;">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+            <span id="focusBtnLabel">Focus Mode (Ctrl+F)</span>
+          </button>
+
+          <div>
+            <div class="sidebar-section-title">Quadrants</div>
+            <div class="sidebar-nav-item active" data-quadrant="all">
+              <div class="flex-center">
+                <div class="sidebar-dot" style="background-color: var(--text-muted)"></div>
+                <span>All Quadrants</span>
+              </div>
+              <span class="sidebar-badge" id="countAll">0</span>
+            </div>
+            <div class="sidebar-nav-item" data-quadrant="urgentImportant">
+              <div class="flex-center">
+                <div class="sidebar-dot" style="background-color: var(--q1-color)"></div>
+                <span id="navLabelQ1">Do First</span>
+              </div>
+              <span class="sidebar-badge" id="countQ1">0</span>
+            </div>
+            <div class="sidebar-nav-item" data-quadrant="notUrgentImportant">
+              <div class="flex-center">
+                <div class="sidebar-dot" style="background-color: var(--q2-color)"></div>
+                <span id="navLabelQ2">Schedule</span>
+              </div>
+              <span class="sidebar-badge" id="countQ2">0</span>
+            </div>
+            <div class="sidebar-nav-item" data-quadrant="urgentNotImportant">
+              <div class="flex-center">
+                <div class="sidebar-dot" style="background-color: var(--q3-color)"></div>
+                <span id="navLabelQ3">Delegate</span>
+              </div>
+              <span class="sidebar-badge" id="countQ3">0</span>
+            </div>
+            <div class="sidebar-nav-item" data-quadrant="notUrgentNotImportant">
+              <div class="flex-center">
+                <div class="sidebar-dot" style="background-color: var(--q4-color)"></div>
+                <span id="navLabelQ4">Eliminate</span>
+              </div>
+              <span class="sidebar-badge" id="countQ4">0</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="sidebar-section-title">Date Filters</div>
+            <div class="sidebar-nav-item active" data-date-filter="all">All Tasks</div>
+            <div class="sidebar-nav-item" data-date-filter="daily">Today</div>
+            <div class="sidebar-nav-item" data-date-filter="weekly">This Week</div>
+            <div class="sidebar-nav-item" data-date-filter="monthly">This Month</div>
+          </div>
+
+          <div>
+            <div class="sidebar-section-title">Daily Insights</div>
+            <div class="insights-card">
+              <div class="insights-grid">
+                <div class="stat-item">
+                  <span class="stat-label">Done Today</span>
+                  <span class="stat-value" id="statsDoneToday" style="color: #2ED573">0</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-label">Open Tasks</span>
+                  <span class="stat-value" id="statsOpen">0</span>
+                </div>
+              </div>
+              <div id="statsOverdueAlert" style="display: none; align-items: center; gap: 6px; font-size: 12px; color: var(--danger-color); font-weight: 500;">
+                <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                <span id="statsOverdueCount">0 tasks overdue</span>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Center Workspace View -->
+        <main class="main-view-area">
+          <div id="focusBanner" class="focus-mode-banner" style="display: none;">
+            <span><strong id="focusBannerText">Focus Mode Active</strong></span>
+            <button class="pill-btn" id="exitFocusBtn" style="height: 24px; font-size: 11px;">Exit Focus Mode</button>
+          </div>
+
+          <!-- 2x2 Matrix Grid View -->
+          <div id="matrixContainer" class="matrix-grid">
+            <!-- Rendered by app.js -->
+          </div>
+
+          <!-- List View -->
+          <div id="listContainer" class="list-view-container" style="display: none;">
+            <!-- Rendered by app.js -->
+          </div>
+        </main>
+      </div>
+
+      <!-- Mobile FAB -->
+      <button class="fab-btn" id="mobileFabBtn" title="Add task">
+        <svg class="icon" viewBox="0 0 24 24" style="width: 26px; height: 26px;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+
+      <!-- Undo Delete Toast -->
+      <div id="undoToast" class="undo-toast" style="display: none;">
+        <span id="undoToastText">Task deleted</span>
+        <button class="pill-btn" id="undoToastBtn" style="height: 26px; color: var(--primary-accent); border-color: var(--primary-accent);">
+          Undo
+        </button>
+      </div>
+    </div>
+
+    <!-- Modals Container -->
+    <!-- Task Modal (Add & Edit) -->
+    <div id="taskModal" class="dialog-backdrop" style="display: none;">
+      <div class="dialog-card">
+        <div class="dialog-header">
+          <span class="dialog-title" id="taskModalTitle">New Task</span>
+          <button class="icon-btn close-modal-btn">
+            <svg class="icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        <form id="taskForm">
+          <input type="hidden" id="taskIdInput" />
+          <div class="dialog-body">
+            <div class="form-group">
+              <label class="form-label">Task Title *</label>
+              <input type="text" id="taskTitleInput" class="form-input" placeholder="What needs to be done?" required />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Notes (Optional)</label>
+              <textarea id="taskNotesInput" class="form-input" placeholder="Add extra notes or details..."></textarea>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Priority Quadrant</label>
+              <div class="quadrant-picker-grid">
+                <button type="button" class="quadrant-choice-btn selected" data-quadrant="urgentImportant" style="--choice-color: var(--q1-color); --choice-bg: var(--q1-bg);">
+                  <div class="sidebar-dot" style="background-color: var(--q1-color)"></div>
+                  <span id="modalQ1Label">Do First</span>
+                </button>
+                <button type="button" class="quadrant-choice-btn" data-quadrant="notUrgentImportant" style="--choice-color: var(--q2-color); --choice-bg: var(--q2-bg);">
+                  <div class="sidebar-dot" style="background-color: var(--q2-color)"></div>
+                  <span id="modalQ2Label">Schedule</span>
+                </button>
+                <button type="button" class="quadrant-choice-btn" data-quadrant="urgentNotImportant" style="--choice-color: var(--q3-color); --choice-bg: var(--q3-bg);">
+                  <div class="sidebar-dot" style="background-color: var(--q3-color)"></div>
+                  <span id="modalQ3Label">Delegate</span>
+                </button>
+                <button type="button" class="quadrant-choice-btn" data-quadrant="notUrgentNotImportant" style="--choice-color: var(--q4-color); --choice-bg: var(--q4-bg);">
+                  <div class="sidebar-dot" style="background-color: var(--q4-color)"></div>
+                  <span id="modalQ4Label">Eliminate</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <label class="form-label">Due Date & Time</label>
+                <button type="button" id="clearDueDateBtn" style="font-size: 11px; color: var(--danger-color); display: none;">Clear Date</button>
+              </div>
+              <input type="datetime-local" id="taskDueDateInput" class="form-input" />
+
+              <div class="quick-dates-row" style="margin-top: 8px;">
+                <button type="button" class="pill-btn quick-date-btn" data-days="0">Today 6 PM</button>
+                <button type="button" class="pill-btn quick-date-btn" data-days="1">Tomorrow</button>
+                <button type="button" class="pill-btn quick-date-btn" data-days="7">Next Week</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="dialog-footer">
+            <button type="button" class="btn-secondary" id="modalDeleteBtn" style="color: var(--danger-color); border-color: var(--danger-color); margin-right: auto; display: none;">Delete</button>
+            <button type="button" class="btn-secondary close-modal-btn">Cancel</button>
+            <button type="submit" class="btn-primary" id="modalSubmitBtn">Create Task</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Command Palette Modal (Ctrl+K) -->
+    <div id="commandPaletteModal" class="modal-backdrop" style="display: none;">
+      <div class="command-palette-card">
+        <div class="command-input-wrapper">
+          <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="commandSearchInput" placeholder="Search tasks or commands..." />
+        </div>
+        <div class="command-list" id="commandList">
+          <!-- Rendered by app.js -->
+        </div>
+        <div class="command-footer">
+          <span>Navigate with ↑ / ↓</span>
+          <span>Select with ↵ Enter</span>
+          <span>Close with Esc</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="dialog-backdrop" style="display: none;">
+      <div class="dialog-card" style="max-width: 520px;">
+        <div class="dialog-header">
+          <span class="dialog-title">Settings</span>
+          <button class="icon-btn close-modal-btn">
+            <svg class="icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        <div class="dialog-body">
+          <div class="settings-section">
+            <span class="form-label">Appearance</span>
+            <div class="theme-options-grid">
+              <button type="button" class="theme-card active" data-theme-choice="dark">
+                <span>Dark</span>
+              </button>
+              <button type="button" class="theme-card" data-theme-choice="amoled">
+                <span>AMOLED</span>
+              </button>
+              <button type="button" class="theme-card" data-theme-choice="light">
+                <span>Light</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="settings-section">
+            <span class="form-label">Tasks</span>
+            <label style="display: flex; align-items: center; justify-content: space-between; cursor: pointer;">
+              <div>
+                <div style="font-size: 14px; font-weight: 500;">Show Completed Tasks</div>
+                <div style="font-size: 12px; color: var(--text-muted);">Display finished tasks in lists and matrix</div>
+              </div>
+              <input type="checkbox" id="showCompletedCheckbox" style="width: 18px; height: 18px; accent-color: var(--primary-accent);" />
+            </label>
+          </div>
+
+          <div class="settings-section">
+            <span class="form-label">Data Management</span>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button type="button" class="pill-btn" id="exportBackupBtn">Export Backup (JSON)</button>
+              <button type="button" class="pill-btn" id="importBackupBtn">Restore Backup</button>
+              <input type="file" id="importFileInput" accept=".json" style="display: none;" />
+              <button type="button" class="pill-btn" id="clearDataBtn" style="color: var(--danger-color); border-color: var(--danger-color);">Clear All Data</button>
+            </div>
+            <div id="importStatusBanner" style="display: none; font-size: 12px; padding: 8px 12px; border-radius: var(--radius-sm); background-color: var(--primary-accent-bg); color: var(--primary-accent);"></div>
+          </div>
+
+          <div class="settings-section" style="font-size: 12px; color: var(--text-muted);">
+            <div style="font-weight: 600; color: var(--text-main); margin-bottom: 4px;">100% Offline & Private</div>
+            <p>All data is stored directly in your local SQLite database file (habitus.db). Zero tracking, zero cloud.</p>
+          </div>
+        </div>
+        <div class="dialog-footer">
+          <button type="button" class="btn-primary close-modal-btn">Done</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pure JavaScript Application Script -->
+    <script type="module" src="/js/main.js"></script>
+  </body>
+</html>
