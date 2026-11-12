@@ -375,7 +375,7 @@ function setupEvents() {
     item.addEventListener('click', () => {
       document.querySelectorAll('.sidebar-nav-item[data-quadrant]').forEach((i) => i.classList.remove('active'));
       item.classList.add('active');
-      state.activeQuadrant = item.dataset.quadrant;
+      store.activeQuadrant = item.dataset.quadrant;
       render();
     });
   });
@@ -385,7 +385,7 @@ function setupEvents() {
     item.addEventListener('click', () => {
       document.querySelectorAll('.sidebar-nav-item[data-date-filter]').forEach((i) => i.classList.remove('active'));
       item.classList.add('active');
-      state.dateFilter = item.dataset.dateFilter;
+      store.dateFilter = item.dataset.dateFilter;
       render();
     });
   });
