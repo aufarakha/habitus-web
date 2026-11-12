@@ -15,7 +15,6 @@ import { dbPath } from './db/database.js'; // Lokasi berkas SQLite aktif untuk l
 import bootstrapRouter from './routes/bootstrap.js'; // Router untuk mengambil data awal aplikasi secara batch
 import tasksRouter from './routes/tasks.js'; // Router operasi CRUD tugas (Create, Read, Update, Delete)
 import preferencesRouter from './routes/preferences.js'; // Router penyimpanan preferensi pengguna (tema, filter)
-import backupRouter from './routes/backup.js'; // Router ekspor, impor, dan reset basis data (JSON)
 
 // Mendapatkan path berkas dan direktori saat ini (pengganti __dirname pada ES Modules)
 const __filename = fileURLToPath(import.meta.url); // Mengambil path absolut berkas server.js
@@ -49,9 +48,6 @@ app.use('/api/tasks', tasksRouter);
 
 // Rute pengaturan pengguna (menyimpan preferensi tema tampilan dan opsi tampilkan tugas selesai)
 app.use('/api/preferences', preferencesRouter);
-
-// Rute pencadangan data (ekspor file JSON, impor backup atomic, serta pembersihan data)
-app.use('/api/backup', backupRouter);
 
 // -----------------------------------------------------------------------------
 // Error Handling & SPA Routing Fallback

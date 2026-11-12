@@ -210,5 +210,22 @@ router.post('/clear-completed', (req, res) => {
   res.json({ success: true });
 });
 
+// -----------------------------------------------------------------------------
+// POST /api/tasks/clear-all — Reset Total Seluruh Data (Factory Reset)
+// -----------------------------------------------------------------------------
+router.post('/clear-all', (req, res) => {
+  try {
+    // Mengosongkan seluruh tabel tasks, completion events, dan preferensi pengguna
+    stmts.deleteAllTasks.run();
+    stmts.deleteAllEvents.run();
+    stmts.deleteAllPrefs.run();
+
+    // Mengembalikan status berhasil
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // Mengekspor router tugas sebagai default export
 export default router;

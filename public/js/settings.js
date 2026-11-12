@@ -53,9 +53,7 @@ export function closeSettingsDialog() {
  * Menginisialisasi seluruh event listener pada elemen-elemen dialog Pengaturan:
  * 1. Pemilih tema visual (Dark, AMOLED, Light).
  * 2. Toggle visibilitas tugas yang sudah selesai.
- * 3. Tombol unduh berkas ekspor cadangan JSON.
- * 4. Pemilih berkas lokal untuk impor cadangan JSON.
- * 5. Tombol konfirmasi reset pabrik seluruh data.
+ * 3. Tombol konfirmasi reset pabrik seluruh data.
  * @param {Object} [callbacks={}] - Handler callback (`onReload`, `onRender`).
  */
 export function initSettingsDialog(callbacks = {}) {
@@ -78,68 +76,7 @@ export function initSettingsDialog(callbacks = {}) {
     });
   }
 
-  // 3. Event listener tombol ekspor cadangan data JSON
-  const exportBtn = document.getElementById('exportBackupBtn');
-  if (exportBtn) {
-    exportBtn.addEventListener('click', () => {
-      // Mengarahkan peramban ke endpoint ekspor untuk memicu download berkas JSON
-      window.location.href = '/api/backup/export';
-    });
-  }
-
-  // 4. Event listener tombol impor cadangan data JSON
-  const importBtn = document.getElementById('importBackupBtn');
-  const importInput = document.getElementById('importFileInput');
-  const statusBanner = document.getElementById('importStatusBanner');
-
-  if (importBtn && importInput) {
-    // Saat tombol 'Restore Backup' diklik, buka dialog pemilih berkas input file tersembunyi
-    importBtn.addEventListener('click', () => {
-      importInput.click();
-    });
-
-    // Saat pengguna memilih berkas JSON dari komputer mereka
-    importInput.addEventListener('change', async (e) => {
-      const file = e.target.files?.[0]; // Mengambil berkas yang dipilih
-      if (!file) return;
-
-      try {
-        // Membaca isi berkas sebagai teks mentah
-        const text = await file.text();
-
-        // Mengurai teks menjadi objek JSON
-        const json = JSON.parse(text);
-
-        // Mengirimkan objek JSON cadangan ke endpoint impor backend
-        const res = await api.importBackup(json);
-
-        // Menampilkan pesan sukses pada banner notifikasi
-        if (statusBanner) {
-          statusBanner.style.display = 'block';
-          statusBanner.textContent = `Successfully imported ${res.taskCount} tasks!`;
-        }
-
-        // Memuat ulang data aplikasi dari backend
-        if (callbacks.onReload) await callbacks.onReload();
-
-        // Menyembunyikan banner setelah 4 detik
-        setTimeout(() => {
-          if (statusBanner) statusBanner.style.display = 'none';
-        }, 4000);
-      } catch (err) {
-        // Menampilkan pesan error jika berkas corrupt atau gagal diimpor
-        if (statusBanner) {
-          statusBanner.style.display = 'block';
-          statusBanner.textContent = `Import failed: ${err.message}`;
-          setTimeout(() => {
-            statusBanner.style.display = 'none';
-          }, 4000);
-        }
-      }
-    });
-  }
-
-  // 5. Event listener tombol pembersihan seluruh data (Factory Reset)
+  // 3. Event listener tombol pembersihan seluruh data (Factory Reset)
   const clearBtn = document.getElementById('clearDataBtn');
   if (clearBtn) {
     clearBtn.addEventListener('click', async () => {

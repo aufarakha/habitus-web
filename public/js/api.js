@@ -125,22 +125,11 @@ export const api = {
     }),
 
   /**
-   * Mengirimkan data JSON cadangan untuk diimpor ke dalam basis data.
-   * @param {Object} data - Payload cadangan ({ tasks, completionEvents }).
-   * @returns {Promise<{taskCount: number, eventCount: number}>}
-   */
-  importBackup: (data) =>
-    request('/api/backup/import', {
-      method: 'POST',
-      body: JSON.stringify(data),
-    }),
-
-  /**
    * Menghapus seluruh data dari basis data (reset ke pengaturan awal).
    * @returns {Promise<{success: boolean}>}
    */
   clearAllData: () =>
-    request('/api/backup/clear-all', {
+    request('/api/tasks/clear-all', {
       method: 'POST',
     }),
 };

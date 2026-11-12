@@ -20,15 +20,14 @@ focus-web/
 ├── routes/
 │   ├── bootstrap.js         # /api/bootstrap (data load & stats)
 │   ├── tasks.js             # /api/tasks (CRUD, toggle, move, clear)
-│   ├── preferences.js       # /api/preferences (app theme, preferences)
-│   └── backup.js            # /api/backup (export, import, clear-all)
+│   └── preferences.js       # /api/preferences (app theme, preferences)
 ├── public/
 │   ├── index.html           # Semantic HTML layout
 │   ├── styles.css           # Manual CSS design system
 │   └── js/
 │       ├── main.js          # Entrypoint & keyboard shortcuts
 │       ├── tasks.js         # Matrix 2x2, list view, task dialog, & Done Today stats
-│       ├── settings.js      # Settings dialog (theme, show completed, backup/restore)
+│       ├── settings.js      # Settings dialog (theme, show completed, clear all)
 │       ├── search.js        # Search & command palette (Ctrl+K)
 │       ├── api.js           # Fetch API client
 │       └── state.js         # State & fixed quadrants (Do First, Schedule, Delegate, Eliminate)

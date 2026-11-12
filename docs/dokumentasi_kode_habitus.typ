@@ -226,8 +226,7 @@ Arsitektur Habitus Web dibangun di atas prinsip-prinsip *Object-Oriented Program
 ├── routes/
 │   ├── bootstrap.js        # GET /api/bootstrap (Batch initial payload)
 │   ├── tasks.js            # CRUD & Task Operations (/api/tasks)
-│   ├── preferences.js      # Key-Value Settings (/api/preferences)
-│   └── backup.js           # JSON Import/Export/Reset (/api/backup)
+│   └── preferences.js      # Key-Value Settings (/api/preferences)
 ├── public/
 │   ├── index.html          # Semantic Single Page Application Shell
 │   ├── styles.css          # CSS Tokens, Responsive Layout & Dark/Light Themes
@@ -277,7 +276,6 @@ Berkas utama yang menginisialisasi Express application, mengonfigurasi middlewar
   - `/api/bootstrap` #sym.arrow `bootstrapRouter`
   - `/api/tasks` #sym.arrow `tasksRouter`
   - `/api/preferences` #sym.arrow `preferencesRouter`
-  - `/api/backup` #sym.arrow `backupRouter`
 - `app.all('/api/*', ...)`: Handler 404 khusus untuk endpoint API yang tidak terdaftar, mengembalikan respons JSON `{ "error": "API endpoint not found: METHOD URL" }`.
 - `app.use((req, res) => ...)`: Fallback route SPA wildcard yang mengarahkan semua rute non-API ke `public/index.html`.
 - `app.listen(PORT, ...)`: Memulai server HTTP dan mencetak URL aktif serta lokasi berkas SQLite di console.
@@ -424,6 +422,12 @@ returns: ("Object", "`{ success: true }`")
 returns: ("Object", "`{ success: true }`")
 )
 
+#doc-item("POST /api/tasks/clear-all", "API Endpoint", [
+  Menghapus seluruh data dari tabel `tasks`, `habitus_completion_events`, dan `preferences` untuk mengembalikan aplikasi ke kondisi pabrik (*factory reset*).
+],
+returns: ("Object", "`{ success: true }`")
+)
+
 #v(10pt)
 
 == 2.4 Rute Preferensi (`routes/preferences.js`)
@@ -442,35 +446,7 @@ returns: ("Object", "`{ success: true }`")
 
 #v(10pt)
 
-== 2.5 Rute Backup & Restore (`routes/backup.js`)
-Menyediakan fungsionalitas ekspor dan impor data dengan format JSON yang kompatibel 1:1 dengan struktur backup versi Flutter Habitus.
-
-=== Definisi Endpoint
-#doc-item("GET /api/backup/export", "API Endpoint", [
-  Menghasilkan unduhan file JSON yang memuat seluruh tugas (`tasks`), riwayat event (`completionEvents`), versi backup (`version: 2`), dan timestamp `exportedAt`. Header `Content-Disposition` dipasang untuk memicu unduhan file browser dengan nama `habitus_backup_{timestamp}.json`.
-],
-returns: ("JSON File", "File JSON backup lengkap.")
-)
-
-#doc-item("POST /api/backup/import", "API Endpoint", [
-  Mengimpor data backup JSON ke dalam basis data menggunakan *Atomic Transaction (`db.transaction`)*. Jika terjadi kegagalan format atau data corrupt, seluruh perubahan dibatalkan (*rollback*). Data kuadran dinormalisasi secara otomatis jika format berbeda dari standar.
-],
-params: (
-  ("body.tasks", "Array<Task>", "Koleksi tugas yang akan diimpor."),
-  ("body.completionEvents", "Array<Event>", "Koleksi event penyelesaian tugas.")
-),
-returns: ("Object", "`{ taskCount: Number, eventCount: Number }` jumlah data yang berhasil diimpor.")
-)
-
-#doc-item("POST /api/backup/clear-all", "API Endpoint", [
-  Menghapus seluruh data dari tabel `tasks`, `habitus_completion_events`, dan `preferences` untuk mengembalikan aplikasi ke kondisi pabrik (*factory reset*).
-],
-returns: ("Object", "`{ success: true }`")
-)
-
-#v(10pt)
-
-== 2.6 Rute Bootstrap Inisial (`routes/bootstrap.js`)
+== 2.5 Rute Bootstrap Inisial (`routes/bootstrap.js`)
 Menyediakan inisialisasi batch dalam satu round-trip HTTP request untuk mempercepat waktu render pertama aplikasi (*First Contentful Paint*).
 
 === Definisi Endpoint
@@ -694,8 +670,7 @@ returns: ("Promise<any>", "Data hasil parsing JSON dari respons backend.")
 - `deleteTask(id)`: Memanggil `DELETE /api/tasks/${id}`.
 - `clearCompleted()`: Memanggil `POST /api/tasks/clear-completed`.
 - `savePreference(key, value)`: Memanggil `PUT /api/preferences`.
-- `importBackup(data)`: Memanggil `POST /api/backup/import`.
-- `clearAllData()`: Memanggil `POST /api/backup/clear-all`.
+- `clearAllData()`: Memanggil `POST /api/tasks/clear-all`.
 
 #v(10pt)
 
@@ -780,7 +755,7 @@ params: (
 #v(10pt)
 
 == 3.6 Pengaturan & Manajemen Data (`public/js/settings.js`)
-Mengelola tema tampilan, pengaturan visibilitas tugas selesai, ekspor file JSON, impor backup, dan reset total data.
+Mengelola tema tampilan, pengaturan visibilitas tugas selesai, dan reset total data.
 
 === Fungsi
 #doc-item("applyTheme(theme)", "Theme Controller Function", [
@@ -803,8 +778,6 @@ params: (
   Menginisialisasi seluruh event listener dialog pengaturan:
   - Tombol pilihan tema: memicu `applyTheme` dan menyimpan ke API `app_theme`.
   - Checkbox tampilkan selesai: memicu pembaruan state, persistensi ke API, dan pemanggilan `onRender`.
-  - Tombol Ekspor: mengarahkan peramban ke `/api/backup/export` untuk memicu unduhan file JSON.
-  - Tombol Impor: memicu dialog pemilih file lokal, membaca isi file teks JSON, memanggil `api.importBackup()`, menampilkan banner notifikasi keberhasilan/kegagalan, dan memicu `onReload`.
   - Tombol Reset: menampilkan dialog konfirmasi keamanan browser `confirm()`, memanggil `api.clearAllData()`, mengosongkan state memori, dan memicu reload aplikasi.
 ],
 params: (
@@ -991,7 +964,7 @@ params: (
 
 #v(15pt)
 
-== 4.2 Struktur Payload API & Backup JSON
+== 4.2 Struktur Payload Data & Task JSON
 
 === Format Objek Tugas Klien (`Task JSON`)
 #raw(lang: "json",
@@ -1004,23 +977,6 @@ params: (
   \"isCompleted\": false,
   \"createdAt\": \"2026-11-10T08:30:00.000Z\",
   \"updatedAt\": \"2026-11-10T08:30:00.000Z\"
-}")
-
-=== Format File Ekspor Backup (`habitus_backup_*.json`)
-#raw(lang: "json",
-"{
-  \"version\": 2,
-  \"exportedAt\": \"2026-11-12T07:15:00.000Z\",
-  \"tasks\": [ ...koleksi objek Task... ],
-  \"completionEvents\": [
-    {
-      \"id\": \"b3a1d9c2_1731398400000\",
-      \"taskId\": \"b3a1d9c2-84f1-46e2-9b21-123456789abc\",
-      \"completedAt\": \"2026-11-10T10:00:00.000Z\",
-      \"quadrantAtCompletion\": \"urgentImportant\",
-      \"titleSnapshot\": \"Selesaikan laporan keuangan kuartal 4\"
-    }
-  ]
 }")
 
 #pagebreak()
