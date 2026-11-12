@@ -54,7 +54,6 @@ Open **[http://localhost:3000](http://localhost:3000)** in your browser.
 |---|---|
 | `Ctrl + K` / `Cmd + K` | Open Search / Command Palette |
 | `Ctrl + N` / `Cmd + N` | Create new task |
-| `Ctrl + F` | Toggle Focus Mode (Fullscreen single quadrant) |
 | `Ctrl + H` | Toggle Show Completed tasks |
 | `Ctrl + ,` | Open Settings |
 | `1`, `2`, `3`, `4` | Filter by Quadrant 1 to 4 |

@@ -66,8 +66,7 @@ export function getFilteredTasks() {
  * Siklus render utama aplikasi:
  * 1. Memperbarui angka statistik di sidebar (`renderStats`).
  * 2. Mengambil tugas tersaring (`getFilteredTasks`).
- * 3. Menyesuaikan banner dan tombol Focus Mode.
- * 4. Memilih tampilan aktif antara Matrix View (2x2) atau List View (Linier).
+ * 3. Memilih tampilan aktif antara Matrix View (2x2) atau List View (Linier).
  */
 export function render() {
   // 1. Perbarui metrik statistik pada sidebar
@@ -76,32 +75,7 @@ export function render() {
   // 2. Ambil daftar tugas yang telah disaring
   const filtered = getFilteredTasks();
 
-  // 3. Kontrol visibilitas dan teks banner Focus Mode
-  const banner = document.getElementById('focusBanner');
-  const bannerText = document.getElementById('focusBannerText');
-  const focusBtnLabel = document.getElementById('focusBtnLabel');
-  const toggleFocusBtn = document.getElementById('toggleFocusBtn');
-
-  if (store.isFocusMode) {
-    // Jika Focus Mode aktif: tampilkan banner atas
-    if (banner) banner.style.display = 'flex';
-    if (bannerText) {
-      bannerText.textContent = `Focus Mode: ${
-        store.activeQuadrant === 'all'
-          ? 'All Quadrants'
-          : QUADRANT_NAMES[store.activeQuadrant] || store.activeQuadrant
-      }`;
-    }
-    if (focusBtnLabel) focusBtnLabel.textContent = 'Exit Focus Mode';
-    if (toggleFocusBtn) toggleFocusBtn.classList.add('active');
-  } else {
-    // Jika Focus Mode tidak aktif: sembunyikan banner
-    if (banner) banner.style.display = 'none';
-    if (focusBtnLabel) focusBtnLabel.textContent = 'Focus Mode (Ctrl+F)';
-    if (toggleFocusBtn) toggleFocusBtn.classList.remove('active');
-  }
-
-  // 4. Kumpulan fungsi callback interaksi pengguna
+  // 3. Kumpulan fungsi callback interaksi pengguna
   const callbacks = {
     onToggleTask: toggleTaskCompletion, // Klik checkbox selesai/belum
     onEditTask: openTaskDialog, // Klik kartu untuk mengedit tugas
@@ -113,14 +87,14 @@ export function render() {
   const matrixContainer = document.getElementById('matrixContainer');
   const listContainer = document.getElementById('listContainer');
 
-  // 5. Pemilihan Tampilan: Matrix View vs List View
-  if (store.viewMode === 'card' && !store.isFocusMode) {
+  // 4. Pemilihan Tampilan: Matrix View vs List View
+  if (store.viewMode === 'card') {
     // Mode Matriks 2x2 aktif
     if (matrixContainer) matrixContainer.style.display = 'grid';
     if (listContainer) listContainer.style.display = 'none';
     renderMatrix(filtered, callbacks);
   } else {
-    // Mode Daftar Linier aktif (atau saat dalam Focus Mode)
+    // Mode Daftar Linier aktif
     if (matrixContainer) matrixContainer.style.display = 'none';
     if (listContainer) listContainer.style.display = 'flex';
     renderList(filtered, callbacks);
@@ -275,14 +249,6 @@ export async function restoreDeletedTask() {
 }
 
 /**
- * Mengaktifkan atau menonaktifkan Focus Mode.
- */
-export function toggleFocusMode() {
-  store.isFocusMode = !store.isFocusMode;
-  render();
-}
-
-/**
  * Membalikkan opsi visibilitas tugas yang sudah selesai dan menyimpannya ke preferensi.
  */
 export async function toggleShowCompleted() {
@@ -424,18 +390,7 @@ function setupEvents() {
     });
   });
 
-  // 4. Tombol Focus Mode
-  const focusBtn = document.getElementById('toggleFocusBtn');
-  const exitFocusBtn = document.getElementById('exitFocusBtn');
-  if (focusBtn) focusBtn.addEventListener('click', toggleFocusMode);
-  if (exitFocusBtn) {
-    exitFocusBtn.addEventListener('click', () => {
-      state.isFocusMode = false;
-      render();
-    });
-  }
-
-  // 5. Tombol Header & Mobile Action
+  // 4. Tombol Header & Mobile Action
   const newBtn = document.getElementById('openNewTaskBtn');
   const fabBtn = document.getElementById('mobileFabBtn');
   const searchBtn = document.getElementById('searchTriggerBtn');
@@ -446,7 +401,7 @@ function setupEvents() {
   if (searchBtn) searchBtn.addEventListener('click', openSearchDialog);
   if (settingsBtn) settingsBtn.addEventListener('click', openSettingsDialog);
 
-  // 6. Tombol Tutup Modal (Tombol 'X' atau klik area backdrop luar)
+  // 5. Tombol Tutup Modal (Tombol 'X' atau klik area backdrop luar)
   document.querySelectorAll('.close-modal-btn').forEach((btn) => {
     btn.addEventListener('click', closeAllModals);
   });
@@ -457,11 +412,11 @@ function setupEvents() {
     });
   });
 
-  // 7. Tombol Undo pada Toast Pemberitahuan
+  // 6. Tombol Undo pada Toast Pemberitahuan
   const undoBtn = document.getElementById('undoToastBtn');
   if (undoBtn) undoBtn.addEventListener('click', restoreDeletedTask);
 
-  // 8. Inisialisasi Modul Dialog Modular
+  // 7. Inisialisasi Modul Dialog Modular
   initTaskDialog({
     onSaveTask: handleSaveTask,
     onDeleteTask: deleteTaskWithUndo,
@@ -475,13 +430,12 @@ function setupEvents() {
   initSearchDialog({
     onEditTask: openTaskDialog,
     onAddTask: openTaskDialog,
-    onToggleFocus: toggleFocusMode,
     onToggleShowCompleted: toggleShowCompleted,
     onOpenSettings: openSettingsDialog,
     onClearCompleted: handleClearCompleted,
   });
 
-  // 9. Pintasan Keyboard Global (Global Keyboard Shortcuts)
+  // 8. Pintasan Keyboard Global (Global Keyboard Shortcuts)
   window.addEventListener('keydown', (e) => {
     const target = e.target;
     // Jangan picu pintasan jika pengguna sedang mengetik di input form atau textarea
@@ -498,10 +452,6 @@ function setupEvents() {
       // Ctrl+N / Cmd+N: Buat tugas baru
       e.preventDefault();
       openTaskDialog();
-    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
-      // Ctrl+F / Cmd+F: Toggle Focus Mode
-      e.preventDefault();
-      toggleFocusMode();
     } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'h') {
       // Ctrl+H / Cmd+H: Toggle tampilkan tugas selesai
       e.preventDefault();
@@ -527,7 +477,7 @@ function setupEvents() {
     }
   });
 
-  // 10. Ticker Sinkronisasi Real-Time Live Overdue (Tanpa Refresh Halaman)
+  // 9. Ticker Sinkronisasi Real-Time Live Overdue (Tanpa Refresh Halaman)
   const refreshOverdueLive = () => {
     // Memeriksa jika ada dialog modal yang sedang dibuka pengguna
     const isModalOpen = document.querySelector('.dialog-backdrop[style*="display: flex"]');

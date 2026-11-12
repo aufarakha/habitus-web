@@ -517,7 +517,6 @@ Pusat pengelola status (*State Store Singleton*) yang memegang seluruh memori ap
 - `this.viewMode`: `String` --- Mode tampilan aktif: `'card'` (Matrix 2x2) atau `'list'` (Linier).
 - `this.dateFilter`: `String` --- Filter tanggal aktif (`'all'`, `'daily'`, `'weekly'`, `'monthly'`).
 - `this.activeQuadrant`: `String` --- Filter kuadran aktif (`'all'` atau salah satu kuadran).
-- `this.isFocusMode`: `Boolean` --- Menandai apakah Focus Mode sedang aktif.
 - `this.undoTask`: `Object / null` --- Menyimpan snapshot data tugas yang baru saja dihapus sementara.
 - `this.undoTimer`: `TimeoutID / null` --- ID timer penghapusan permanen untuk fitur undo toast (5 detik).
 
@@ -805,7 +804,7 @@ Menyediakan fitur Command Palette global (*Ctrl+K*) yang memfasilitasi pencarian
 ])
 
 #doc-item("renderSearchList(query)", "Search Engine Function", [
-  Melakukan filter real-time terhadap tugas di memori yang judul atau catatannya memuat kata kunci `query`. Jika ditemukan kecocokan, tugas ditampilkan dengan status kuadran. Selain tugas, fungsi ini juga merender daftar perintah bawaan (*New Task*, *Toggle Focus Mode*, *Toggle Show Completed*, *Open Settings*, *Clear Completed Tasks*) lengkap dengan badge pintasan keyboard.
+  Melakukan filter real-time terhadap tugas di memori yang judul atau catatannya memuat kata kunci `query`. Jika ditemukan kecocokan, tugas ditampilkan dengan status kuadran. Selain tugas, fungsi ini juga merender daftar perintah bawaan (*New Task*, *Toggle Show Completed*, *Open Settings*, *Clear Completed Tasks*) lengkap dengan badge pintasan keyboard.
 ],
 params: (
   ("query", "String", "Kata kunci pencarian yang dimasukkan pengguna.")
@@ -839,9 +838,8 @@ returns: ("Array<Task>", "Daftar tugas terfilter.")
 #doc-item("render()", "Master Render Function", [
   Siklus render utama aplikasi. Menjalankan:
   1. `renderStats()` untuk memperbarui ringkasan angka di sidebar.
-  2. Pengaturan visibilitas banner Focus Mode (`#focusBanner`).
-  3. Pemilihan kontainer aktif antara `#matrixContainer` (jika mode card dan bukan focus mode) atau `#listContainer` (jika mode list atau sedang focus mode).
-  4. Meneruskan kumpulan callback aksi interaktif ke `renderMatrix` atau `renderList`.
+  2. Pemilihan kontainer aktif antara `#matrixContainer` (jika mode card) atau `#listContainer` (jika mode list).
+  3. Meneruskan kumpulan callback aksi interaktif ke `renderMatrix` atau `renderList`.
 ])
 
 #doc-item("toggleTaskCompletion(id)", "Async Action Function", [
@@ -871,10 +869,6 @@ params: (
 
 #doc-item("restoreDeletedTask()", "Action Function", [
   Membatalkan penghapusan tugas jika tombol undo ditekan dalam jendela waktu 5 detik. Tugas dikembalikan ke store dan toast disembunyikan.
-])
-
-#doc-item("toggleFocusMode()", "Action Function", [
-  Mengaktifkan atau menonaktifkan Focus Mode. Saat aktif, antarmuka menyembunyikan grid matriks dan hanya menampilkan daftar fokus linier dari kuadran yang dipilih pengguna.
 ])
 
 #doc-item("toggleShowCompleted()", "Action Function", [
@@ -907,7 +901,6 @@ params: (
   - *Pintasan Keyboard Global*:
     - `Ctrl + K` / `Cmd + K`: Buka Command Palette / Search.
     - `Ctrl + N` / `Cmd + N`: Buka dialog tugas baru.
-    - `Ctrl + F` / `Cmd + F`: Toggle Focus Mode.
     - `Ctrl + H` / `Cmd + H`: Toggle tampilkan tugas selesai.
     - `Ctrl + ,` / `Cmd + ,`: Buka pengaturan aplikasi.
     - `1`, `2`, `3`, `4`: Ganti filter cepat ke Kuadran 1, 2, 3, atau 4.

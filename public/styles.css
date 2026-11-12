@@ -454,17 +454,6 @@ button {
   position: relative;
 }
 
-.focus-mode-banner {
-  background: var(--primary-accent-bg);
-  border-bottom: 1px solid var(--primary-accent);
-  padding: 8px 16px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 13px;
-  color: var(--primary-accent);
-}
-
 /* 2x2 Matrix CSS Grid */
 .matrix-grid {
   display: grid;

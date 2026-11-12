@@ -39,9 +39,6 @@ export class TaskStore {
     // Kuadran yang aktif disaring ('all' atau salah satu dari 4 kuadran)
     this.activeQuadrant = 'all';
 
-    // Status apakah aplikasi sedang dalam Focus Mode
-    this.isFocusMode = false;
-
     // Menyimpan snapshot sementara tugas yang dihapus untuk fitur 'Undo'
     this.undoTask = null;
 

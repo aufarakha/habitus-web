@@ -1,7 +1,7 @@
 // =============================================================================
 // Habitus Web — Pencarian Tugas & Command Palette (Ctrl+K)
 // Mengatur modal pencarian cepat, filtering real-time judul dan catatan tugas,
-// serta daftar perintah pintasan sistem (New Task, Focus Mode, Settings, dll.).
+// serta daftar perintah pintasan sistem (New Task, Settings, dll.).
 // =============================================================================
 
 // Mengimpor state singleton dan kamus nama kuadran
@@ -114,14 +114,6 @@ export function renderSearchList(query) {
       action: () => {
         closeSearchDialog();
         if (activeCallbacks.onAddTask) activeCallbacks.onAddTask();
-      },
-    },
-    {
-      label: 'Toggle Focus Mode',
-      shortcut: 'Ctrl+F',
-      action: () => {
-        closeSearchDialog();
-        if (activeCallbacks.onToggleFocus) activeCallbacks.onToggleFocus();
       },
     },
     {
