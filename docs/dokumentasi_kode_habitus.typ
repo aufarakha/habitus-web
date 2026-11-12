@@ -285,15 +285,11 @@ Berkas utama yang menginisialisasi Express application, mengonfigurasi middlewar
 #v(10pt)
 
 == 2.2 Lapisan Database & Query (`db/database.js`)
-Mengelola inisialisasi SQLite database, migrasi otomatis dari `focus.db` ke `habitus.db`, pembuatan tabel, indeks, preferensi default, prepared SQL statements, dan formatting data.
+Mengelola inisialisasi basis data SQLite (`habitus.db`), pembuatan tabel, indeks, preferensi default, prepared SQL statements, dan formatting data.
 
 === Variabel & Konstanta
-#doc-item("oldDbPath & newDbPath", "Konstanta Path String", [
-  Path absolut menuju berkas lama (`focus.db`) dan berkas baru (`habitus.db`). Mekanisme migrasi otomatis akan mengganti nama berkas lama beserta file `-wal` dan `-shm` jika berkas lama terdeteksi.
-])
-
 #doc-item("dbPath", "Konstanta String", [
-  Lokasi berkas basis data SQLite yang aktif digunakan oleh aplikasi.
+  Lokasi path absolut berkas basis data SQLite aktif (`habitus.db`) yang terletak di direktori root aplikasi.
 ])
 
 #doc-item("db", "Instance Database", [

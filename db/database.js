@@ -1,40 +1,20 @@
 // =============================================================================
 // Habitus Web — Basis Data SQLite & Lapisan Akses Data (Data Access Layer)
-// Mengelola koneksi SQLite (better-sqlite3), migrasi otomatis nama basis data,
-// inisialisasi skema tabel & indeks, serta penyusunan prepared SQL statements.
+// Mengelola koneksi SQLite (better-sqlite3), inisialisasi skema tabel & indeks,
+// serta penyusunan prepared SQL statements.
 // =============================================================================
 
-// Mengimpor modul koneksi SQLite dan utilitas sistem berkas Node.js
+// Mengimpor modul koneksi SQLite dan utilitas path Node.js
 import Database from 'better-sqlite3'; // Driver SQLite synchronous berkecepatan tinggi
 import path from 'node:path'; // Utilitas manipulasi path direktori
 import { fileURLToPath } from 'node:url'; // Konversi file URL ke path string
-import fs from 'node:fs'; // Modul manipulasi sistem berkas lokal
 
 // Menentukan direktori berkas database.js saat ini
 const __filename = fileURLToPath(import.meta.url); // Path lengkap berkas database.js
 const __dirname = path.dirname(__filename); // Direktori folder /db
 
-// Menentukan path berkas basis data lama (focus.db) dan baru (habitus.db)
-const oldDbPath = path.resolve(__dirname, '..', 'focus.db'); // Berkas legacy jika ada
-const newDbPath = path.resolve(__dirname, '..', 'habitus.db'); // Berkas database aktif standar
-
-// -----------------------------------------------------------------------------
-// Migrasi Otomatis Berkas Basis Data (Seamless Database Migration)
-// -----------------------------------------------------------------------------
-// Memeriksa jika ada berkas lama focus.db sementara habitus.db belum ada:
-// Ubah nama berkas lama beserta file pendukung (-wal dan -shm) agar data pengguna tidak hilang.
-if (fs.existsSync(oldDbPath) && !fs.existsSync(newDbPath)) {
-  try {
-    fs.renameSync(oldDbPath, newDbPath); // Mengganti nama berkas basis data utama
-    if (fs.existsSync(oldDbPath + '-wal')) fs.renameSync(oldDbPath + '-wal', newDbPath + '-wal'); // Ganti file Write-Ahead Log
-    if (fs.existsSync(oldDbPath + '-shm')) fs.renameSync(oldDbPath + '-shm', newDbPath + '-shm'); // Ganti file Shared Memory
-  } catch (err) {
-    console.warn('DB rename warning:', err.message); // Mencatat peringatan jika gagal rename
-  }
-}
-
-// Menentukan path absolut basis data yang akan dibuka
-export const dbPath = fs.existsSync(newDbPath) ? newDbPath : oldDbPath;
+// Menentukan path absolut basis data SQLite aktif (habitus.db)
+export const dbPath = path.resolve(__dirname, '..', 'habitus.db');
 
 // Membuka atau membuat berkas koneksi basis data SQLite
 export const db = new Database(dbPath);
@@ -79,14 +59,6 @@ CREATE TABLE IF NOT EXISTS preferences (
     value TEXT NOT NULL   -- Nilai pengaturan (string teks atau JSON string)
 );
 `);
-
-// Migrasi backward-compatibility jika tabel legacy 'focus_completion_events' masih ada
-try {
-  db.exec(`
-    INSERT OR IGNORE INTO habitus_completion_events
-    SELECT * FROM focus_completion_events;
-  `);
-} catch {}
 
 // -----------------------------------------------------------------------------
 // Preferensi Awal (Default Preferences)
