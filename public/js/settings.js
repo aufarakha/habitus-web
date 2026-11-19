@@ -1,91 +1,65 @@
 // =============================================================================
-// Habitus Web — Pengaturan & Manajemen Data (Settings & Data Controller)
-// Mengatur penggantian tema tampilan (Dark, AMOLED, Light), opsi visibilitas
-// tugas selesai, ekspor berkas JSON, impor cadangan data, dan reset total aplikasi.
+// Habitus Web — Pengaturan Aplikasi (Settings Controller)
+// Mengatur tema tampilan (Dark, AMOLED, Light), filter selesai, dan reset data.
 // =============================================================================
 
-// Mengimpor state store global dan klien REST API
-import { state } from './state.js';
+import { store } from './store.js';
 import { api } from './api.js';
 
-/**
- * Menerapkan tema visual baru ke seluruh dokumen web.
- * Mengubah state memori, atribut data-theme pada tag <html>, dan kelas aktif kartu tema.
- * @param {string} theme - Nama tema yang dipilih ('dark', 'amoled', atau 'light').
- */
+// Mengubah tema warna pada tag <html> dan tombol kartu pilihan tema
 export function applyTheme(theme) {
-  // Memperbarui properti tema pada state store
-  state.theme = theme;
-
-  // Menyetel atribut data-theme pada elemen root HTML untuk memicu variabel CSS yang sesuai
+  store.theme = theme;
   document.documentElement.setAttribute('data-theme', theme);
 
-  // Menandai kartu tema yang dipilih dengan kelas CSS '.active'
   document.querySelectorAll('.theme-card').forEach((card) => {
     card.classList.toggle('active', card.dataset.themeChoice === theme);
   });
 }
 
-/**
- * Membuka modal dialog Pengaturan (Settings Modal).
- * Menyinkronkan status checkbox 'showCompletedCheckbox' dengan nilai state aktif.
- */
+// Membuka modal dialog Settings
 export function openSettingsDialog() {
   const modal = document.getElementById('settingsModal');
   const checkbox = document.getElementById('showCompletedCheckbox');
-
-  // Menyelaraskan status centang checkbox dengan state store saat ini
-  if (checkbox) checkbox.checked = state.showCompleted;
-
-  // Menampilkan modal dialog ke layar
+  if (checkbox) checkbox.checked = store.showCompleted;
   if (modal) modal.style.display = 'flex';
 }
 
-/**
- * Menutup modal dialog Pengaturan.
- */
+// Menutup modal dialog Settings
 export function closeSettingsDialog() {
   const modal = document.getElementById('settingsModal');
   if (modal) modal.style.display = 'none';
 }
 
-/**
- * Menginisialisasi seluruh event listener pada elemen-elemen dialog Pengaturan:
- * 1. Pemilih tema visual (Dark, AMOLED, Light).
- * 2. Toggle visibilitas tugas yang sudah selesai.
- * 3. Tombol konfirmasi reset pabrik seluruh data.
- * @param {Object} [callbacks={}] - Handler callback (`onReload`, `onRender`).
- */
+// Memasang event listener pada tombol-tombol di dalam dialog Settings
 export function initSettingsDialog(callbacks = {}) {
-  // 1. Event listener kartu pilihan tema
+  // 1. Klik pilihan tema (Dark, AMOLED, Light)
   document.querySelectorAll('.theme-card').forEach((card) => {
     card.addEventListener('click', async () => {
-      const newTheme = card.dataset.themeChoice; // Mengambil nama tema dari atribut data
-      applyTheme(newTheme); // Menerapkan tema secara visual instan
-      await api.savePreference('app_theme', newTheme); // Menyimpan preferensi ke database
+      const newTheme = card.dataset.themeChoice;
+      applyTheme(newTheme);
+      await api.savePreference('app_theme', newTheme);
     });
   });
 
-  // 2. Event listener checkbox 'Show Completed Tasks'
+  // 2. Klik checkbox "Show Completed Tasks"
   const checkbox = document.getElementById('showCompletedCheckbox');
   if (checkbox) {
     checkbox.addEventListener('change', async (e) => {
-      state.showCompleted = e.target.checked; // Mengubah state di memori
-      await api.savePreference('show_completed', state.showCompleted); // Menyimpan preferensi ke database
-      if (callbacks.onRender) callbacks.onRender(); // Merender ulang tampilan antarmuka
+      store.showCompleted = e.target.checked;
+      await api.savePreference('show_completed', store.showCompleted);
+      if (callbacks.onRender) callbacks.onRender();
     });
   }
 
-  // 3. Event listener tombol pembersihan seluruh data (Factory Reset)
+  // 3. Klik tombol "Clear All Data" (Reset semua data)
   const clearBtn = document.getElementById('clearDataBtn');
   if (clearBtn) {
     clearBtn.addEventListener('click', async () => {
-      // Menampilkan dialog konfirmasi keamanan browser
       if (confirm('Are you sure you want to permanently delete ALL tasks and settings?')) {
-        await api.clearAllData(); // Memanggil endpoint pembersihan database
-        state.setTasks([]); // Mengosongkan data tugas di memori klien
-        closeSettingsDialog(); // Menutup dialog pengaturan
-        if (callbacks.onReload) await callbacks.onReload(); // Memuat ulang data
+        await api.clearAllData();
+        store.setTasks([]);
+        closeSettingsDialog();
+        if (callbacks.onReload) await callbacks.onReload();
       }
     });
   }

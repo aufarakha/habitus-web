@@ -1,61 +1,28 @@
 // =============================================================================
-// Habitus Web — Rute Bootstrap Inisial (Bootstrap REST Router)
-// Mengambil seluruh data awal yang dibutuhkan oleh klien frontend (tasks,
-// preferences, riwayat completion events, dan statistik) dalam 1 round-trip HTTP
-// untuk mengoptimalkan kecepatan First Contentful Paint aplikasi.
+// Habitus Web — Rute Bootstrap (Memuat Data Awal Aplikasi)
+// Mengambil seluruh daftar tugas dan pengaturan pengguna saat aplikasi dibuka.
 // =============================================================================
 
-// Mengimpor Router Express dan akses prepared statements basis data
-import { Router } from 'express'; // Router modular Express
-import { stmts, formatTask } from '../db/database.js'; // Statement pre-compiled dan formatter tugas
+import { Router } from 'express';
+import { stmts, formatTask } from '../db/database.js';
 
-// Membuat instance router Express untuk rute bootstrap
 const router = Router();
 
-// -----------------------------------------------------------------------------
-// GET /api/bootstrap — Mengambil Kumpulan Data Inisial Aplikasi
-// -----------------------------------------------------------------------------
+// GET /api/bootstrap — Mengambil daftar tugas dan preferensi dari SQLite
 router.get('/', (req, res) => {
   try {
-    // 1. Mengambil seluruh baris data tugas dari database
-    const taskRows = stmts.getTasks.all();
+    // 1. Ambil seluruh baris tugas dan ubah ke format camelCase
+    const tasks = stmts.getTasks.all().map(formatTask);
 
-    // 2. Mengambil seluruh pasangan key-value preferensi pengguna
+    // 2. Ambil seluruh baris pengaturan dan ubah menjadi objek { key: value }
     const prefRows = stmts.getPrefs.all();
-
-    // 3. Mengambil seluruh riwayat event penyelesaian tugas
-    const eventRows = stmts.getEvents.all();
-
-    // Mengonversi array baris preferensi [{key, value}] menjadi objek kamus { key: value }
     const preferences = Object.fromEntries(prefRows.map((p) => [p.key, p.value]));
 
-    // Mengembalikan seluruh data agregasi dalam format JSON
-    res.json({
-      // Mengubah baris SQLite tugas menjadi format camelCase
-      tasks: taskRows.map(formatTask),
-
-      // Objek preferensi pengguna (app_theme, show_completed, dll.)
-      preferences,
-
-      // Riwayat event penyelesaian tugas untuk grafik atau analitik harian
-      events: eventRows.map((e) => ({
-        id: e.id, // ID unik event
-        taskId: e.task_id, // ID tugas terkait
-        completedAt: e.completed_at, // Timestamp penyelesaian
-        quadrant: e.quadrant_at_completion, // Kuadran saat diselesaikan
-        title: e.title_snapshot, // Judul tugas snapshot
-      })),
-
-      // Ringkasan metrik statistik dasar
-      stats: {
-        totalCompleted: eventRows.length, // Total seluruh tugas yang pernah diselesaikan
-      },
-    });
+    // 3. Kirim response JSON ke frontend
+    res.json({ tasks, preferences });
   } catch (err) {
-    // Menangani error tak terduga dengan status 500
     res.status(500).json({ error: err.message });
   }
 });
 
-// Mengekspor router bootstrap sebagai default export
 export default router;

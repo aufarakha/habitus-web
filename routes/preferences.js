@@ -1,37 +1,25 @@
 // =============================================================================
-// Habitus Web — Rute Preferensi Pengguna (Preferences REST Router)
-// Mengatur penyimpanan preferensi pengguna (seperti tema tampilan, opsi filter)
-// ke dalam tabel 'preferences' basis data SQLite.
+// Habitus Web — Rute Pengaturan Pengguna (Preferences Router)
+// Menyimpan pilihan tema tampilan dan opsi filter ke database SQLite.
 // =============================================================================
 
-// Mengimpor kelas Router dari Express
-import { Router } from 'express'; // Router modular Express
-import { stmts } from '../db/database.js'; // Statement pre-compiled setPref
+import { Router } from 'express';
+import { stmts } from '../db/database.js';
 
-// Membuat instance router Express untuk preferensi
 const router = Router();
 
-// -----------------------------------------------------------------------------
-// PUT /api/preferences — Menyimpan atau Memperbarui Nilai Preferensi
-// -----------------------------------------------------------------------------
+// PUT /api/preferences — Menyimpan pasangan key dan value ke tabel preferences
 router.put('/', (req, res) => {
-  // Mengekstrak key (kunci) dan value (nilai) dari payload body request
   const { key, value } = req.body || {};
 
-  // Validasi: parameter key wajib disediakan
+  // Validasi input: key tidak boleh kosong
   if (!key) {
     return res.status(400).json({ error: 'Key required' });
   }
 
-  // Jika value adalah objek/array, ubah menjadi string JSON; jika tipe primitif, ubah ke String
-  const serializedValue = typeof value === 'object' ? JSON.stringify(value) : String(value);
-
-  // Menyimpan atau menimpa pasangan key-value pada tabel SQLite preferences (INSERT OR REPLACE)
-  stmts.setPref.run(key, serializedValue);
-
-  // Mengembalikan konfirmasi keberhasilan penyimpanan
+  // Simpan nilai sebagai string ke database
+  stmts.setPref.run(key, String(value));
   res.json({ success: true });
 });
 
-// Mengekspor router preferensi sebagai default export
 export default router;

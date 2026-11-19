@@ -310,16 +310,9 @@ Mengelola inisialisasi basis data SQLite (`habitus.db`), pembuatan tabel, indeks
   - `updated_at` (TEXT NOT NULL): Timestamp pembaruan terakhir tugas (ISO string).
   - *Indexes*: `idx_tasks_quadrant` pada kolom `quadrant` dan `idx_tasks_completed` pada kolom `is_completed`.
 
-2. *Tabel `habitus_completion_events`*:
-  - `id` (TEXT PRIMARY KEY): Format `${task_id}_${timestamp}`.
-  - `task_id` (TEXT NOT NULL): Foreign key logis ke `tasks.id`.
-  - `completed_at` (TEXT NOT NULL): Waktu penyelesaian tugas.
-  - `quadrant_at_completion` (TEXT NOT NULL): Kuadran saat tugas diselesaikan.
-  - `title_snapshot` (TEXT NOT NULL): Snapshot judul tugas saat diselesaikan.
-
-3. *Tabel `preferences`*:
-  - `key` (TEXT PRIMARY KEY): Kunci pengaturan (contoh: `app_theme`).
-  - `value` (TEXT NOT NULL): Nilai pengaturan (string atau JSON string).
+2. *Tabel `preferences`*:
+  - `key` (TEXT PRIMARY KEY): Kunci pengaturan (contoh: `app_theme`, `show_completed`).
+  - `value` (TEXT NOT NULL): Nilai pengaturan dalam bentuk string.
 
 === Prepared Statements (`stmts`)
 Objek kumpulan query yang telah dikompilasi sebelumnya (*pre-compiled*) untuk efisiensi maksimum:
@@ -332,11 +325,6 @@ Objek kumpulan query yang telah dikompilasi sebelumnya (*pre-compiled*) untuk ef
 - `deleteTask`: `DELETE FROM tasks WHERE id = ?`
 - `clearCompleted`: `DELETE FROM tasks WHERE is_completed = 1`
 - `deleteAllTasks`: `DELETE FROM tasks`
-- `getEvents`: `SELECT * FROM habitus_completion_events ORDER BY completed_at DESC`
-- `insertEvent`: `INSERT INTO habitus_completion_events (...) VALUES (?, ...)`
-- `deleteLatestEventForTask`: Menghapus event penyelesaian terakhir tugas jika tugas di-uncheck.
-- `deleteEventsForTask`: Menghapus seluruh event penyelesaian yang terikat dengan ID tugas.
-- `deleteAllEvents`: Mengosongkan riwayat completion events.
 - `getPrefs`: `SELECT * FROM preferences`
 - `setPref`: `INSERT OR REPLACE INTO preferences (key, value) VALUES (?, ?)`
 - `deleteAllPrefs`: Menghapus seluruh entri preferensi.
@@ -389,12 +377,12 @@ returns: ("Task", "Objek tugas yang telah dimutasi.")
 )
 
 #doc-item("PATCH /api/tasks/:id/toggle", "API Endpoint", [
-  Mengubah status penyelesaian tugas (toggle `is_completed`). Jika tugas diselesaikan, sistem menyisipkan record ke `habitus_completion_events`. Jika dibatalkan (uncheck), sistem menghapus event penyelesaian terakhir tugas tersebut.
+  Mengubah status penyelesaian tugas (toggle `is_completed` antara 0 dan 1) beserta timestamp `updated_at`.
 ],
 params: (
   ("params.id", "String", "UUID tugas yang statusnya akan dibalik.")
 ),
-returns: ("Object", "`{ task: Task, events: Array<Event> }` yang memuat tugas dan daftar event terbaru.")
+returns: ("Task", "Objek tugas terbaru.")
 )
 
 #doc-item("PATCH /api/tasks/:id/move", "API Endpoint", [
@@ -408,7 +396,7 @@ returns: ("Task", "Objek tugas terbaru.")
 )
 
 #doc-item("DELETE /api/tasks/:id", "API Endpoint", [
-  Menghapus satu tugas spesifik dari basis data serta seluruh completion events yang berkaitan dengannya.
+  Menghapus satu tugas spesifik dari basis data berdasarkan UUID.
 ],
 params: (
   ("params.id", "String", "UUID tugas yang akan dihapus.")
@@ -423,7 +411,7 @@ returns: ("Object", "`{ success: true }`")
 )
 
 #doc-item("POST /api/tasks/clear-all", "API Endpoint", [
-  Menghapus seluruh data dari tabel `tasks`, `habitus_completion_events`, dan `preferences` untuk mengembalikan aplikasi ke kondisi pabrik (*factory reset*).
+  Menghapus seluruh data dari tabel `tasks` dan `preferences` untuk mengembalikan aplikasi ke kondisi awal (*reset*).
 ],
 returns: ("Object", "`{ success: true }`")
 )
@@ -435,11 +423,11 @@ Mengelola konfigurasi global pengguna seperti tema aktif dan filter tampilan.
 
 === Definisi Endpoint
 #doc-item("PUT /api/preferences", "API Endpoint", [
-  Menyimpan atau memperbarui pasangan key-value preferensi pengguna pada tabel `preferences`. Nilai objek akan diubah menjadi string JSON secara otomatis.
+  Menyimpan atau memperbarui pasangan key-value preferensi pengguna pada tabel `preferences`.
 ],
 params: (
   ("body.key", "String", "Kunci konfigurasi (contoh: 'app_theme')."),
-  ("body.value", "Any", "Nilai konfigurasi (string, boolean, atau object).")
+  ("body.value", "Any", "Nilai konfigurasi.")
 ),
 returns: ("Object", "`{ success: true }`")
 )
@@ -447,13 +435,13 @@ returns: ("Object", "`{ success: true }`")
 #v(10pt)
 
 == 2.5 Rute Bootstrap Inisial (`routes/bootstrap.js`)
-Menyediakan inisialisasi batch dalam satu round-trip HTTP request untuk mempercepat waktu render pertama aplikasi (*First Contentful Paint*).
+Menyediakan inisialisasi batch dalam satu round-trip HTTP request saat aplikasi pertama kali dibuka.
 
 === Definisi Endpoint
 #doc-item("GET /api/bootstrap", "API Endpoint", [
-  Mengambil seluruh kumpulan data awal yang dibutuhkan frontend dalam satu pemanggilan: seluruh baris tugas, preferensi dalam bentuk kamus key-value, riwayat event penyelesaian, dan ringkasan metrik statistik (`totalCompleted`).
+  Mengambil seluruh kumpulan data awal yang dibutuhkan frontend dalam satu pemanggilan: daftar tugas (`tasks`) dan preferensi pengguna (`preferences`).
 ],
-returns: ("Object", "`{ tasks: Array<Task>, preferences: Object, events: Array<Event>, stats: Object }`")
+returns: ("Object", "`{ tasks: Array<Task>, preferences: Object }`")
 )
 
 #pagebreak()
@@ -511,7 +499,6 @@ Pusat pengelola status (*State Store Singleton*) yang memegang seluruh memori ap
 
 === Properti Kelas `TaskStore`
 - `this.tasks`: `Array<Task>` --- Koleksi instance objek `Task` yang aktif dimuat.
-- `this.events`: `Array<Object>` --- Koleksi riwayat penyelesaian tugas.
 - `this.theme`: `String` --- Tema visual aktif (`'dark'`, `'amoled'`, atau `'light'`).
 - `this.showCompleted`: `Boolean` --- Menentukan apakah tugas selesai ditampilkan di daftar/matriks.
 - `this.viewMode`: `String` --- Mode tampilan aktif: `'card'` (Matrix 2x2) atau `'list'` (Linier).
@@ -526,14 +513,6 @@ Pusat pengelola status (*State Store Singleton*) yang memegang seluruh memori ap
 ],
 params: (
   ("rawTasks", "Array<Object>", "Array data tugas mentah dari backend.")
-)
-)
-
-#doc-item("TaskStore.setEvents(events = [])", "Store Method", [
-  Menyimpan array riwayat event penyelesaian ke dalam `this.events`.
-],
-params: (
-  ("events", "Array<Object>", "Daftar event penyelesaian.")
 )
 )
 
@@ -556,7 +535,7 @@ returns: ("Task", "Instance tugas yang telah disimpan ke memori.")
 )
 
 #doc-item("TaskStore.removeTask(id)", "Store Method", [
-  Menghapus tugas dan semua completion events terkait dari memori internal store berdasarkan ID.
+  Menghapus tugas dari memori internal store berdasarkan ID.
 ],
 params: (
   ("id", "String", "UUID tugas yang dihapus.")
@@ -571,7 +550,7 @@ returns: ("Array<Task>", "Array tugas yang siap dirender di antarmuka.")
 )
 
 #doc-item("TaskStore.getStats()", "Store Method", [
-  Menghitung metrik analitik harian aplikasi secara komprehensif: total tugas terbuka, tugas selesai hari ini (gabungan tugas aktif dan riwayat event), tugas overdue, serta jumlah per kuadran.
+  Menghitung metrik analitik harian aplikasi: total tugas terbuka, tugas selesai hari ini, tugas overdue, serta jumlah per kuadran.
 ],
 returns: ("Object", "`{ openCount, doneTodayCount, overdueCount, q1Count, q2Count, q3Count, q4Count }`.")
 )
@@ -603,10 +582,6 @@ Menampung konfigurasi tetap kuadran, kamus nama, state machine navigasi kuadran,
   Peta transisi kuadran saat tombol pindah kuadran diklik: `urgentImportant` #sym.arrow `notUrgentImportant` #sym.arrow `urgentNotImportant` #sym.arrow `notUrgentNotImportant` #sym.arrow `urgentImportant`.
 ])
 
-#doc-item("state", "Singleton Alias", [
-  Referensi alias langsung ke `store` untuk kompatibilitas impor backward.
-])
-
 #doc-item("dueDateFormatter", "Instance Intl.DateTimeFormat", [
   Formatter tanggal lokal en-US dengan opsi `month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true`.
 ])
@@ -628,24 +603,6 @@ returns: ("Boolean", "True jika dalam minggu yang sama.")
   Mengevaluasi apakah dua tanggal berada pada bulan dan tahun kalender yang sama.
 ],
 returns: ("Boolean", "True jika bulan dan tahun sama.")
-)
-
-#doc-item("formatDueDate(isoString)", "Helper Function", [
-  Memformat string tanggal ISO menjadi representasi teks lokal, mengembalikan string kosong jika input tidak valid.
-],
-returns: ("String", "Teks tanggal terformat.")
-)
-
-#doc-item("checkOverdue(isoString, isCompleted)", "Helper Function", [
-  Fungsi evaluasi batas waktu kadaluwarsa (legacy helper).
-],
-returns: ("Boolean", "Status overdue.")
-)
-
-#doc-item("checkDueSoon(isoString, isCompleted)", "Helper Function", [
-  Fungsi evaluasi tenggat waktu mendekati (dalam 60 menit).
-],
-returns: ("Boolean", "Status due soon.")
 )
 
 #v(10pt)
@@ -829,12 +786,6 @@ Modul orchestrator yang menyatukan seluruh modul frontend, mengatur siklus rende
   Menutup semua modal yang terbuka di aplikasi (Task Dialog, Settings Dialog, Command Palette) dalam satu panggilan bersih.
 ])
 
-#doc-item("getFilteredTasks()", "Data Delegate Function", [
-  Fungsi delegator yang memanggil `store.getFilteredTasks()` untuk mengambil kumpulan tugas yang siap ditampilkan.
-],
-returns: ("Array<Task>", "Daftar tugas terfilter.")
-)
-
 #doc-item("render()", "Master Render Function", [
   Siklus render utama aplikasi. Menjalankan:
   1. `renderStats()` untuk memperbarui ringkasan angka di sidebar.
@@ -843,7 +794,7 @@ returns: ("Array<Task>", "Daftar tugas terfilter.")
 ])
 
 #doc-item("toggleTaskCompletion(id)", "Async Action Function", [
-  Menangani penandaan tugas selesai/belum dengan *Optimistic UI Update*. Status tugas dibalik di sisi klien dan tampilan diperbarui seketika. Request `api.toggleTask(id)` dikirim di latar belakang. Jika permintaan gagal, state dikembalikan (*rollback*) dan notifikasi error dicatat.
+  Menangani penandaan tugas selesai/belum melalui `api.toggleTask(id)`, memperbarui data di `store`, dan merender ulang tampilan.
 ],
 params: (
   ("id", "String", "UUID tugas yang statusnya diubah.")
@@ -851,7 +802,7 @@ params: (
 )
 
 #doc-item("moveTaskQuadrant(id, newQuadrant)", "Async Action Function", [
-  Memindahkan tugas ke kuadran lain dengan Optimistic UI update, menyinkronkannya dengan `api.moveTask()`.
+  Memindahkan tugas ke kuadran lain dan menyinkronkannya dengan `api.moveTask()`.
 ],
 params: (
   ("id", "String", "UUID tugas yang dipindahkan."),
@@ -860,7 +811,7 @@ params: (
 )
 
 #doc-item("deleteTaskWithUndo(id)", "Action Function", [
-  Menghapus tugas dengan mekanisme *Undo Window* 5 detik. Tugas dihapus dari store dan DOM secara instan, toast pemberitahuan `#undoToast` ditampilkan dengan hitung mundur 5 detik. Jika tombol 'Undo' tidak ditekan sebelum 5 detik berakhir, panggilan `api.deleteTask(id)` dieksekusi secara permanen ke backend.
+  Menghapus tugas disertai fitur *Undo* selama 5 detik. Tugas dihapus dan toast pemberitahuan `#undoToast` ditampilkan selama 5 detik untuk memungkinkan pemulihan cepat.
 ],
 params: (
   ("id", "String", "UUID tugas yang akan dihapus.")
@@ -868,7 +819,7 @@ params: (
 )
 
 #doc-item("restoreDeletedTask()", "Action Function", [
-  Membatalkan penghapusan tugas jika tombol undo ditekan dalam jendela waktu 5 detik. Tugas dikembalikan ke store dan toast disembunyikan.
+  Membatalkan penghapusan tugas jika tombol undo ditekan dalam jendela waktu 5 detik. Tugas dibuat kembali lewat API, dikembalikan ke store, dan toast disembunyikan.
 ])
 
 #doc-item("toggleShowCompleted()", "Action Function", [
@@ -884,11 +835,11 @@ params: (
 )
 
 #doc-item("handleClearCompleted()", "Async Action Function", [
-  Menghapus semua tugas selesai setelah konfirmasi pengguna `confirm()`, memanggil `api.clearCompleted()`, membersihkan store lokal, dan merender ulang layar.
+  Menghapus semua tugas selesai dengan memanggil `api.clearCompleted()` dan memuat ulang data melalui `bootstrap()`.
 ])
 
 #doc-item("bootstrap()", "Async Initialization Function", [
-  Fungsi startup aplikasi yang memanggil `api.getBootstrap()` untuk mengambil data awal secara batch: menginisialisasi `store.setTasks()`, `store.setEvents()`, menerapkan tema pengguna yang tersimpan melalui `applyTheme()`, mengatur filter selesai, dan mengeksekusi `render()`.
+  Fungsi startup aplikasi yang memanggil `api.getBootstrap()` untuk mengambil data awal: menginisialisasi `store.setTasks()`, menerapkan tema pengguna melalui `applyTheme()`, mengatur filter selesai, dan mengeksekusi `render()`.
 ])
 
 #doc-item("setupEvents()", "Event Binding Function", [
@@ -907,7 +858,6 @@ params: (
     - `Escape`: Tutup semua modal aktif.
   - *Real-time Live Overdue Ticker*:
     - Menjalankan `setInterval` setiap 30 detik untuk memanggil `render()` jika modal tidak terbuka, atau `renderStats()` jika modal terbuka.
-    - Memasang listener `window.focus` dan `document.visibilitychange` agar status tugas yang melewati batas waktu langsung berganti warna (*overdue*) secara otomatis seketika pengguna beralih kembali ke tab aplikasi tanpa perlu refresh manual.
 ])
 
 #pagebreak()
@@ -934,25 +884,17 @@ params: (
   table.cell(colspan: 4, fill: rgb("#e2e8f0"))[#text(weight: "bold", size: 9pt)[Tabel: tasks]],
   [`id`], [`TEXT`], [`PRIMARY KEY`], [UUID unik pengenal tugas (v4).],
   [`title`], [`TEXT`], [`NOT NULL`], [Judul ringkas tugas (teks tidak kosong).],
-  [`quadrant`], [`TEXT`], [`CHECK(...)`], [Kuadran prioritas: urgentImportant, notUrgentImportant, urgentNotImportant, notUrgentNotImportant.],
+  [`quadrant`], [`TEXT`], [`NOT NULL`], [Kuadran prioritas: urgentImportant, notUrgentImportant, urgentNotImportant, notUrgentNotImportant.],
   [`notes`], [`TEXT`], [`NULL`], [Catatan detail tambahan atau uraian tugas.],
   [`due_date`], [`TEXT`], [`NULL`], [Tenggat waktu dalam format string ISO 8601.],
   [`is_completed`], [`INTEGER`], [`DEFAULT 0`], [Flag status selesai (0 = aktif, 1 = selesai).],
   [`created_at`], [`TEXT`], [`NOT NULL`], [Waktu penciptaan tugas (ISO 8601).],
   [`updated_at`], [`TEXT`], [`NOT NULL`], [Waktu terakhir tugas diubah (ISO 8601).],
 
-  // completion events
-  table.cell(colspan: 4, fill: rgb("#e2e8f0"))[#text(weight: "bold", size: 9pt)[Tabel: habitus_completion_events]],
-  [`id`], [`TEXT`], [`PRIMARY KEY`], [Pengenal unik format `${task_id}_${timestamp}`.],
-  [`task_id`], [`TEXT`], [`NOT NULL`], [ID tugas yang diselesaikan.],
-  [`completed_at`], [`TEXT`], [`NOT NULL`], [Waktu penyelesaian tugas (ISO 8601).],
-  [`quadrant_at_completion`], [`TEXT`], [`NOT NULL`], [Kuadran tugas saat penyelesaian tercatat.],
-  [`title_snapshot`], [`TEXT`], [`NOT NULL`], [Snapshot judul tugas saat diselesaikan.],
-
   // preferences
   table.cell(colspan: 4, fill: rgb("#e2e8f0"))[#text(weight: "bold", size: 9pt)[Tabel: preferences]],
   [`key`], [`TEXT`], [`PRIMARY KEY`], [Kunci preferensi (contoh: app_theme, show_completed).],
-  [`value`], [`TEXT`], [`NOT NULL`], [Nilai konfigurasi (string atau stringified JSON).]
+  [`value`], [`TEXT`], [`NOT NULL`], [Nilai konfigurasi dalam bentuk string.]
 )
 
 #v(15pt)
